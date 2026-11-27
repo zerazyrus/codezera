@@ -24,7 +24,8 @@ import {
   mergeHostWebUIState,
   mergeOsc52ClipboardNoticePending,
   mergeWebUIState,
-  readLocalWebUIState
+  readLocalWebUIState,
+  rehostUiState
 } from './web-ui-state'
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
@@ -36,7 +37,7 @@ export function createWebUiApi(): NonNullable<Partial<PreloadApi>['ui']> {
   /** Captures the target host and strips browser-local or unsupported fields before sending a UI update. */
   const prepareHostUpdates = (updates: Parameters<PreloadApi['ui']['set']>[0]) => {
     const environmentId = requireActiveEnvironmentOrNull()?.id
-    const hostUpdates = omitPairingLocalUiFields(updates)
+    const hostUpdates = rehostUiState(omitPairingLocalUiFields(updates), environmentId, 'toHost')
     explorerRoots.prepare(environmentId, hostUpdates)
     return { environmentId, hostUpdates }
   }
@@ -48,6 +49,7 @@ export function createWebUiApi(): NonNullable<Partial<PreloadApi>['ui']> {
       try {
         const environmentId = requireActiveEnvironmentOrNull()?.id
         const result = await callRuntimeResult<{ ui: PairedUiState }>('ui.get', undefined, 15_000)
+        result.ui = rehostUiState(result.ui, environmentId, 'fromHost')
         if (environmentId !== requireActiveEnvironmentOrNull()?.id) {
           return readLocalWebUIState()
         }
@@ -119,11 +121,13 @@ export function createWebUiApi(): NonNullable<Partial<PreloadApi>['ui']> {
       })
       writeJson(UI_STORAGE_KEY, optimistic)
       try {
+        const environmentId = requireActiveEnvironmentOrNull()?.id
         const result = await callRuntimeResult<{ ui: PairedUiState }>(
           'ui.recordFeatureInteraction',
           id,
           15_000
         )
+        result.ui = rehostUiState(result.ui, environmentId, 'fromHost')
         const local = readLocalWebUIState()
         const next = {
           ...mergeHostWebUIState(local, result.ui),

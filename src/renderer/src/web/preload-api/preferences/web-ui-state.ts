@@ -25,7 +25,34 @@ import { mergeWorkspaceCleanupUIState } from '../../../../../shared/workspace-cl
 import { getDefaultUIState } from '../../../../../shared/orca-profiles/constants'
 import { pinnedBotUiState } from './paired-bot-ui-state'
 import { getStoredSettings } from './web-preferences-store'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import { rehostSetupScriptPromptDismissals } from '@/runtime/repo-hooks/setup-script-prompt'
 import { UI_STORAGE_KEY, readJson } from '../web-storage'
+
+/**
+ * The host keys its own repos `local`; this client keys them `runtime:<environment>`. Host-qualified
+ * UI state is rewritten on the way in and out so a choice made on either side holds on both.
+ */
+export function rehostUiState<T extends { setupScriptPromptDismissedRepoIds?: string[] }>(
+  ui: T,
+  environmentId: string | undefined,
+  direction: 'fromHost' | 'toHost'
+): T {
+  const entries = ui.setupScriptPromptDismissedRepoIds
+  if (!environmentId || !entries) {
+    return ui
+  }
+  const client = toRuntimeExecutionHostId(environmentId)
+  const [from, to] =
+    direction === 'fromHost' ? [LOCAL_EXECUTION_HOST_ID, client] : [client, LOCAL_EXECUTION_HOST_ID]
+  return {
+    ...ui,
+    setupScriptPromptDismissedRepoIds: rehostSetupScriptPromptDismissals(entries, from, to)
+  }
+}
 
 export function mergeWebUIState(
   base: PersistedUIState,

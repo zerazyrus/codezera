@@ -8,6 +8,7 @@ import { isRuntimeScopeForbiddenError } from '@/runtime/rpc/calls/runtime-rpc-re
 import { hasEffectiveSetupCommand } from './setup-script-status'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 
 const SETUP_SCRIPT_PROMPT_DISMISSAL_PREFIX = 'generation-v1:'
 
@@ -103,6 +104,29 @@ export function getSetupScriptPromptDismissalKey(repoHostIdentity: string): stri
 export function getSetupScriptPromptDismissalRepoId(entry: string): string {
   const identity = entry.slice(SETUP_SCRIPT_PROMPT_DISMISSAL_PREFIX.length)
   return identity.slice(identity.indexOf('\0') + 1)
+}
+
+/**
+ * Moves dismissals keyed to host `from` (legacy bare keys count as `local`) onto host `to`. Hosts are
+ * client-relative: a paired client calls the host's own `local` repos `runtime:<environment>`.
+ */
+export function rehostSetupScriptPromptDismissals(
+  entries: readonly string[],
+  from: string,
+  to: string
+): string[] {
+  const rehosted = entries.map((entry) => {
+    if (!entry.startsWith(SETUP_SCRIPT_PROMPT_DISMISSAL_PREFIX)) {
+      return entry
+    }
+    const identity = entry.slice(SETUP_SCRIPT_PROMPT_DISMISSAL_PREFIX.length)
+    const separator = identity.indexOf('\0')
+    const host = separator === -1 ? LOCAL_EXECUTION_HOST_ID : identity.slice(0, separator)
+    return host === from
+      ? getSetupScriptPromptDismissalKey(`${to}\0${identity.slice(separator + 1)}`)
+      : entry
+  })
+  return [...new Set(rehosted)]
 }
 
 export function isSetupScriptPromptDismissed(
