@@ -1,12 +1,12 @@
 import { useContext, useEffect, useRef, type ReactNode } from 'react'
-import { Platform, View, type HostInstance } from 'react-native'
+import { Platform, View, useWindowDimensions, type HostInstance } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { composerInputStyles as inputStyles } from '../components/composer-input/composer-input-styles'
+import { composerInputStylesSheet } from '../components/composer-input/composer-input-styles'
 import { TextField } from '../components/composer-input/TextField'
 import { MobileTerminalLiveInputStatus } from '../terminal/session/input-controls/MobileTerminalLiveInputStatus'
 import {
@@ -17,8 +17,8 @@ import { MobileSessionAccessoryKeys } from '../terminal/session/accessory-keys/M
 import { MobileTerminalMoreKeysSheet } from '../terminal/session/accessory-keys/MobileTerminalMoreKeysSheet'
 import { sessionCommandDockShown } from './mobile-session-command-dock-shown'
 import { useSessionTerminalKeyRail } from '../terminal/session/accessory-keys/use-session-terminal-key-rail'
-import { terminalDockStyles as dockStyles } from '../terminal/session/accessory-keys/terminal-dock-styles'
-import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { terminalDockStylesSheet } from '../terminal/session/accessory-keys/terminal-dock-styles'
+import { useThemedStyles } from '../theme/themed-styles'
 import { SHEET_CURVE } from '../components/motion/sheet-motion-values'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { MobileSessionController } from './use-mobile-session-controller'
@@ -26,13 +26,16 @@ import { useMobileSessionKeyboardLift } from '../terminal/session/input-controls
 import { useLiveInputCaptureText } from '../terminal/session/input-controls/live-input-capture'
 import { useKeyboardPersistingTaps } from '../platform/keyboard/keyboard-persisting-taps'
 import { MobileDictationLiveContext } from '../dictation/mobile-dictation-live-context'
+import { getResponsiveLayoutMetrics } from '../layout/responsive-layout-metrics'
+import { useTerminalInInstalledApp } from '../terminal/session/accessory-keys/terminal-in-installed-app'
 
 // Native iOS reports the lift as the keyboard starts its 250 ms move; Android and the page (even on an iPhone) report it once it has landed.
 const IOS_KEYBOARD_MOTION_MS = 250
 
 // The key row above one live field: every letter typed goes straight to the terminal, shell or agent.
 export function MobileSessionCommandDock({ controller }: { controller: MobileSessionController }) {
-  useMobileColorScheme()
+  const inputStyles = useThemedStyles(composerInputStylesSheet)
+  const dockStyles = useThemedStyles(terminalDockStylesSheet)
   const rail = useSessionTerminalKeyRail(controller)
   const live = useContext(MobileDictationLiveContext)
   const keyboardLift = useMobileSessionKeyboardLift(controller.dockBottomInset)
@@ -50,6 +53,12 @@ export function MobileSessionCommandDock({ controller }: { controller: MobileSes
   const dictationCancelRef = useRef<HostInstance>(null)
   // The mic and attach buttons keep the field focused, like the key row: a closing keyboard ends a held mic.
   const keepsKeyboard = useKeyboardPersistingTaps('always')
+  // The installed app on a phone-class window gets the fixed bar (its sessions run as the page in
+  // its WebView, so Platform.OS is 'web' there); tablets keep the scrolling row.
+  const windowSize = useWindowDimensions()
+  const phoneBar =
+    useTerminalInInstalledApp() &&
+    !getResponsiveLayoutMetrics(windowSize.width, windowSize.height).isTabletLayout
   const {
     insets,
     dictationMode,
@@ -73,10 +82,15 @@ export function MobileSessionCommandDock({ controller }: { controller: MobileSes
         controller={controller}
         visible={rail.moreKeysVisible}
         besideRail={rail.keysInRail}
+        phoneBar={phoneBar}
         onClose={rail.closeMoreKeys}
       />
       {rail.keysInRail ? null : (
-        <MobileSessionAccessoryKeys controller={controller} onMoreKeys={rail.openMoreKeys} />
+        <MobileSessionAccessoryKeys
+          controller={controller}
+          variant={phoneBar ? 'phoneBar' : 'row'}
+          onMoreKeys={rail.openMoreKeys}
+        />
       )}
       <View ref={keepsKeyboard} style={dockStyles.inputBar}>
         <MobileTerminalLeadingButton
@@ -133,6 +147,8 @@ function LiveInputField({
   controller: MobileSessionController
   trailing: ReactNode
 }) {
+  const inputStyles = useThemedStyles(composerInputStylesSheet)
+  const dockStyles = useThemedStyles(terminalDockStylesSheet)
   const t = useMobileTranslation()
   const {
     liveInputCapture,
@@ -149,7 +165,7 @@ function LiveInputField({
     <TextField
       inputRef={bindLiveInputField}
       monospace
-      style={dockStyles.liveField}
+      style={[inputStyles.filledField, dockStyles.liveField]}
       trailing={trailing}
       value={text}
       onChange={(event) => {

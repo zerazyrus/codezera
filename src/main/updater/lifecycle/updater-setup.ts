@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: upstream sits at the cap; Codezera release-repo import stays inline so upstream merges stay conflict-free. */
 import { app, powerMonitor } from 'electron'
 import type { BrowserWindow } from 'electron'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
@@ -36,6 +37,7 @@ import type {
   UpdateInstallMode,
   UpdateInstallTrigger
 } from './updater-state'
+import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 
 export type UpdaterSetupOptions = {
   getMainWindow?: () => BrowserWindow | null
@@ -78,7 +80,7 @@ export class UpdaterSetup extends UpdaterUnsignedMac {
   }
 
   override quitAndInstall(
-    trigger: UpdateInstallTrigger = 'manual',
+    trigger: UpdateInstallTrigger,
     isCurrentTeamRestart?: () => boolean
   ): void {
     super.quitAndInstall(trigger, isCurrentTeamRestart)
@@ -203,10 +205,11 @@ export class UpdaterSetup extends UpdaterUnsignedMac {
 
     // Security: never re-add a verifyUpdateCodeSignature override — a no-op disables electron-updater's built-in Authenticode check and accepts any installer.
     if (this.activeUpdateSource === 'release') {
-      autoUpdater.setFeedURL({
-        provider: 'generic',
-        url: `https://github.com/${APP_RELEASE_REPO}/releases/latest/download`
-      })
+      autoUpdater.setFeedURL(
+        getGenericUpdateFeedOptions(
+          `https://github.com/${APP_RELEASE_REPO}/releases/latest/download`
+        )
+      )
     }
     if (this.autoUpdaterInitialized) {
       return

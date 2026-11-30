@@ -334,8 +334,7 @@ export function enableMainProcessGpuFeatures(): void {
     return
   }
 
-  // Keep Skia Graphite on macOS: since Electron 45 it is the only GPU raster path there, so
-  // `disable-skia-graphite` turns compositing, raster, video decode and WebGL to software.
+  // #50940: Chromium 156 has no Ganesh/GL hardware mode on macOS, so disable-skia-graphite forces software compositing and disables WebGL.
 
   // Each terminal consumes WebGL context capacity; raise the default 16 limit while keeping leaks bounded.
   app.commandLine.appendSwitch('max-active-webgl-contexts', '128')
