@@ -16,6 +16,7 @@ import {
   type SourceControlPanelActions
 } from './header-overflow-menu'
 import { useSourceControlScope } from './worktree-scope'
+import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
@@ -109,6 +110,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
         embedded ? null : (
           <>
             <OpenGitGraphButton className="size-5 text-muted-foreground hover:text-foreground" />
+            <SourceControlViewModeToggle panelActions={panelActions} className="size-5" />
             <SourceControlHeaderOverflowMenu
               panelActions={panelActions}
               triggerClassName="size-5"

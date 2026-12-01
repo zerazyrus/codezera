@@ -162,10 +162,8 @@ function GeneralRootSettings({
   const autoSaveEntries = getGeneralEditorSearchDescriptors()
     .filter((descriptor) => descriptor.page === null)
     .map(({ entry }) => entry)
-  const aboutMatches = matchesSettingsSearch(query, [
-    ...getGeneralUpdateSearchEntries(),
-    ...getGeneralSupportSearchEntries()
-  ])
+  const updatesMatches = matchesSettingsSearch(query, getGeneralUpdateSearchEntries())
+  const supportMatches = matchesSettingsSearch(query, getGeneralSupportSearchEntries())
   const worktreeDefaults = settings.worktreeVisibilityDefaults
   const visibilitySummary =
     Object.keys(worktreeDefaults?.sourcePreferences?.builtIn ?? {}).length ||
@@ -304,11 +302,8 @@ function GeneralRootSettings({
         />
       ) : null}
       <CodezeraGeneralSettings query={query} />
-      {aboutMatches ? (
-        <GeneralUpdateSettingsSection>
-          <GeneralSupportSection hasPrecedingSections={false} inline />
-        </GeneralUpdateSettingsSection>
-      ) : null}
+      {updatesMatches ? <GeneralUpdateSettingsSection /> : null}
+      {supportMatches ? <GeneralSupportSection hasPrecedingSections={true} /> : null}
     </>
   )
 }
