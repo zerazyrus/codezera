@@ -88,5 +88,10 @@ export const LAZY_INTEGRATION_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] =
   prefixRpcMethodGroup(
     ['managedServer.'],
     async () => (await import('./host-management/managed-server')).MANAGED_SERVER_METHODS
+  ),
+  prefixRpcMethodGroup(
+    [],
+    async () => (await import('../../../codezera/pms/pms-rpc-methods')).CODEZERA_PMS_METHODS,
+    { exactNames: ['codezera.pms'] }
   )
 ]
