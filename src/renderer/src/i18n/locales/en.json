@@ -32140,6 +32140,7 @@
         "workerFinished": "Worker finished:",
         "anotherAgent": "Another agent",
         "workerStarted": "Worker started:",
+        "startedAfterActor": "started:",
         "you": "You",
         "snoozed": "snoozed this until {{when}}",
         "snoozedBare": "snoozed this",
