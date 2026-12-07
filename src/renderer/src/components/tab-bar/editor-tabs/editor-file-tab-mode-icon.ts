@@ -10,7 +10,10 @@ import {
 import type { EditorFileTabProps } from './editor-file-tab-props'
 
 // Why: simulator tabs reuse this chrome with a synthetic path an icon theme would map to its file icon.
-export function getEditorFileTabModeIcon(file: EditorFileTabProps['file']): LucideIcon | null {
+export function getEditorFileTabModeIcon(
+  file: Pick<EditorFileTabProps['file'], 'mode' | 'language'> &
+    Partial<Pick<EditorFileTabProps['file'], 'codezeraPanel'>>
+): LucideIcon | null {
   return file.mode === 'git-graph'
     ? GitGraph
     : file.mode === 'conflict-review'

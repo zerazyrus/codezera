@@ -14,6 +14,7 @@ export const CODEZERA_PMS_METHODS = [
   defineMethod({
     name: 'codezera.pms',
     permission: 'workspace',
+    share: 'not-shared',
     params: CodezeraPmsCall,
     handler: async (params) => {
       if (!dispatcher) {
