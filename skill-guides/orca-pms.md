@@ -31,7 +31,7 @@ Before planning work on a ticket or task, read all of it:
 ```bash
 ORCA pms show <id> [--kind task] --json   # fields, sections, image URLs, next statuses
 ORCA pms comment list <id> --json         # comments with replies; often the latest customer answer
-ORCA pms images <ticketId> --json         # downloads attached images, prints local paths
+ORCA pms images <ticketId> [--name <text>] --json   # downloads attached images, prints local paths
 ```
 
 Open every downloaded image before analysing a ticket that has images. Ask the user only for
@@ -42,13 +42,16 @@ Other reads:
 ```bash
 ORCA pms whoami
 ORCA pms queue [--role all|processing|verification|reception|owner] [--status <s>] [--search <text>] [--user <userId>] [--page <n>]
-ORCA pms list [--kind ticket|task] [--status <s>] [--search <text>] [--owner <userId|all>] [--offset <n>]
+ORCA pms list [--kind ticket|task] [--status <s>] [--search <text>] [--owner <userId|all>] [--project <projectId>] [--offset <n>]
 ORCA pms ticket tasks <ticketId>
 ORCA pms users
+ORCA pms project list [--search <name>] [--status <s>]   # project ids for --project
+ORCA pms fields [--kind ticket|task|logtime|project] [--field <name>]   # field names, picklist values
 ORCA pms status options [--kind ticket|task]
 ORCA pms ticket options --field <name>
 ORCA pms logtime categories
 ORCA pms logtime hours [--date YYYY-MM-DD]
+ORCA pms logtime list [--date YYYY-MM-DD | --from YYYY-MM-DD --to YYYY-MM-DD] [--owner <userId|all>]
 ORCA pms report preview --type day|week [--date YYYY-MM-DD]
 ```
 
@@ -64,8 +67,15 @@ ORCA pms ticket take <ticketId> [--task-type <type>] [--no-task] [--fields-json 
 ORCA pms ticket update <ticketId> [--status <s>] [--fields-json <json>]
 ORCA pms ticket finish <ticketId> --status <s> --cause-file <path> --solution-file <path> [--commit <text>] [--fields-json <json>]
 ORCA pms ticket add-task <ticketId> [--title <text>] [--task-type <type>]
+ORCA pms ticket create --title <text> [--project <projectId>] [--category <c>] [--priority <p>] [--body-file <path|->] [--fields-json <json>]
+ORCA pms task create --project <projectId> --name <text> --type <type> [--status <s>] [--priority <p>] [--start-date <d>] [--end-date <d>] [--start-date-plan <d>] [--end-date-plan <d>] [--assignee <userId>] [--body-file <path|->]
+ORCA pms task update <taskId> [same flags as task create, plus --progress <0-100>] [--fields-json <json>]
 ORCA pms task status <taskId> --to <status>
-ORCA pms logtime add <id> --kind ticket|task [--hours <n>] [--minutes <n>] --category <value> [--date YYYY-MM-DD] --body <text>
+ORCA pms logtime add <id> --kind ticket|task [--hours <n>] [--minutes <n>] --category <value> [--date YYYY-MM-DD] [--overtime] --body <text>
+ORCA pms logtime update <timesheetId> [--hours <n>] [--minutes <n>] [--category <c>] [--date <d>] [--overtime|--no-overtime] [--body <text>]
+ORCA pms ticket delete <ticketId>
+ORCA pms task delete <taskId>
+ORCA pms logtime delete <timesheetId>
 ORCA pms report submit --type day|week [--date YYYY-MM-DD] --name <title> --body-file <path> [--to <userId>...] [--draft]
 ```
 
@@ -76,6 +86,14 @@ ORCA pms report submit --type day|week [--date YYYY-MM-DD] --name <title> --body
   impact → how it was fixed", 2-4 sentences each, without class/file/SQL names. Technical detail
   goes last in the solution under a `[Tham khảo cho DEV]` line. Put the commit in `--commit`.
 - Log time only with hours the user confirmed. Pick `--category` from `logtime categories`.
+  PMS takes 0-8 hours and minutes of 0, 15, 30 or 45 per timesheet.
+  Logging, editing or deleting time on a task sets its actual and plan start/end dates to the
+  first and last day of its timesheets; the output prints the new dates.
+- New task: title `[<short project name>] <what>`; ask the user when the short name is unclear.
+  Pick `--type` from `fields --kind task --field projecttasktype`; priority values are lowercase
+  (`low`, `normal`, `high`, `very_high`). Plan dates copy the actual ones unless given, and the
+  status fills the dates it implies (In Progress starts today, Completed ends today at 100%).
+- Delete only what the user named in this conversation; a delete cannot be undone from here.
 - Reports: start from `report preview`, rewrite its draft grouped by project, and use `--draft`
   unless the user asked to submit. The report always goes to the user's PMS managers; `--to` adds
   more recipients.

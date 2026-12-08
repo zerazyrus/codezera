@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pmsHtmlToText, taskStatusFields, toPmsItem } from './pms-records'
+import { dateSpan, pmsHtmlToText, taskSaveFields, taskStatusFields, toPmsItem } from './pms-records'
 
 describe('pmsHtmlToText', () => {
   it('turns CKEditor markup into readable lines', () => {
@@ -80,5 +80,55 @@ describe('toPmsItem', () => {
       projecttaskhours: '0'
     })
     expect(item).toMatchObject({ id: '99', number: '', projectId: '7', projectLabel: 'Ái Nghĩa' })
+  })
+})
+
+describe('taskSaveFields', () => {
+  it('copies actual dates into empty plan dates and lets them win over the status rules', () => {
+    expect(
+      taskSaveFields({ projecttaskstatus: 'In Progress', startdate: '2026-12-01' }, '2026-12-08')
+    ).toEqual({
+      projecttaskstatus: 'In Progress',
+      startdate: '2026-12-01',
+      start_date_plan: '2026-12-01'
+    })
+  })
+
+  it('keeps a forward plan the caller gave', () => {
+    expect(
+      taskSaveFields(
+        { startdate: '2026-12-01', enddate: '2026-12-03', end_date_plan: '2026-12-20' },
+        '2026-12-08'
+      )
+    ).toEqual({
+      startdate: '2026-12-01',
+      enddate: '2026-12-03',
+      start_date_plan: '2026-12-01',
+      end_date_plan: '2026-12-20'
+    })
+  })
+
+  it('completes today unless the caller set the end or the progress', () => {
+    expect(
+      taskSaveFields({ projecttaskstatus: 'Completed', projecttaskprogress: '80' }, '2026-12-08')
+    ).toEqual({
+      projecttaskstatus: 'Completed',
+      projecttaskprogress: '80%',
+      enddate: '2026-12-08',
+      end_date_plan: '2026-12-08'
+    })
+  })
+})
+
+describe('dateSpan', () => {
+  it('spans the earliest and latest day, ignoring blanks', () => {
+    expect(dateSpan(['2026-12-04', '', '2026-11-26', '2026-12-01'])).toEqual({
+      start: '2026-11-26',
+      end: '2026-12-04'
+    })
+  })
+
+  it('is null without dates', () => {
+    expect(dateSpan([''])).toBeNull()
   })
 })

@@ -1,9 +1,11 @@
-import type { PmsItemDetail, PmsItemKind, PmsListResult } from '../../shared/codezera/pms-types'
+import type {
+  PmsItemDetail,
+  PmsListResult,
+  PmsTimesheetSaveResult
+} from '../../shared/codezera/pms-types'
 import type { PmsQueue } from '../../shared/codezera/pms-dashboard-types'
-import { readTextOrFileFlag } from '../arguments/command-body-input'
-import type { CommandHandler, HandlerContext } from '../dispatch/dispatch'
+import type { CommandHandler } from '../dispatch/dispatch'
 import {
-  getOptionalJsonFlag,
   getOptionalNonNegativeIntegerFlag,
   getOptionalPositiveIntegerFlag,
   getOptionalStringFlag,
@@ -11,7 +13,18 @@ import {
   getRequiredStringFlag
 } from '../arguments/flags'
 import { printResult } from '../output/command-result-output'
-import { RuntimeClientError } from '../runtime/connection/types'
+import {
+  boolFlag,
+  call,
+  fieldsFlag,
+  idFlag,
+  kindFlag,
+  optionalIdFlag,
+  prettyJson,
+  requiredText,
+  today
+} from './codezera-pms-flags'
+import { CODEZERA_PMS_RECORD_HANDLERS, formatTimesheetSave } from './codezera-pms-records'
 
 type PmsComment = {
   id: string
@@ -20,62 +33,6 @@ type PmsComment = {
   text: string
   files: { name: string; url: string }[]
   replies: PmsComment[]
-}
-
-function call<T>(context: HandlerContext, action: string, args?: unknown) {
-  return context.client.call<T>('codezera.pms', { action, args })
-}
-
-function prettyJson(value: unknown): string {
-  return JSON.stringify(value, null, 2)
-}
-
-function idFlag(context: HandlerContext): string {
-  const id = getRequiredStringFlag(context.flags, 'id').replace(/^#/, '')
-  if (!/^\d+$/.test(id)) {
-    throw new RuntimeClientError('invalid_argument', `PMS ids are numeric, got "${id}"`)
-  }
-  return id
-}
-
-function kindFlag(context: HandlerContext, fallback: PmsItemKind): PmsItemKind {
-  const kind = getOptionalStringFlag(context.flags, 'kind') ?? fallback
-  if (kind !== 'ticket' && kind !== 'task') {
-    throw new RuntimeClientError('invalid_argument', '--kind must be ticket or task')
-  }
-  return kind
-}
-
-function boolFlag(context: HandlerContext, name: string): boolean {
-  const value = context.flags.get(name)
-  return value === true || value === 'true'
-}
-
-function fieldsFlag(context: HandlerContext): Record<string, string> {
-  const raw = getOptionalJsonFlag(context.flags, 'fields-json')
-  if (raw === undefined) {
-    return {}
-  }
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    throw new RuntimeClientError('invalid_argument', '--fields-json is not valid JSON')
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new RuntimeClientError('invalid_argument', '--fields-json must be a JSON object')
-  }
-  return Object.fromEntries(Object.entries(parsed).map(([key, value]) => [key, String(value)]))
-}
-
-function today(): string {
-  const now = new Date()
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-async function requiredText(context: HandlerContext, flag: string): Promise<string> {
-  return (await readTextOrFileFlag(context.flags, context.cwd, flag, true)) ?? ''
 }
 
 function formatDetail(item: PmsItemDetail): string {
@@ -144,12 +101,14 @@ export const CODEZERA_PMS_HANDLERS: Record<string, CommandHandler> = {
   },
   'pms list': async (context) => {
     const owner = getOptionalStringFlag(context.flags, 'owner')
+    const projectId = optionalIdFlag(context, 'project')
     const response = await call<PmsListResult>(context, 'list', {
       kind: kindFlag(context, 'ticket'),
       status: getOptionalStringFlag(context.flags, 'status') ?? null,
       search: getOptionalStringFlag(context.flags, 'search') ?? '',
       offset: getOptionalNonNegativeIntegerFlag(context.flags, 'offset') ?? 0,
-      ...(owner ? { ownerId: owner } : {})
+      ...(owner ? { ownerId: owner } : {}),
+      ...(projectId ? { projectId } : {})
     })
     printResult(response, context.json, formatList)
   },
@@ -185,11 +144,10 @@ export const CODEZERA_PMS_HANDLERS: Record<string, CommandHandler> = {
     printResult(response, context.json, formatComments)
   },
   'pms images': async (context) => {
-    const response = await call<{ name: string; path: string }[]>(
-      context,
-      'downloadImages',
-      idFlag(context)
-    )
+    const response = await call<{ name: string; path: string }[]>(context, 'downloadImages', {
+      id: idFlag(context),
+      name: getOptionalStringFlag(context.flags, 'name')
+    })
     printResult(
       response,
       context.json,
@@ -264,16 +222,17 @@ export const CODEZERA_PMS_HANDLERS: Record<string, CommandHandler> = {
     printResult(response, context.json, prettyJson)
   },
   'pms logtime add': async (context) => {
-    const response = await call(context, 'logTime', {
+    const response = await call<PmsTimesheetSaveResult>(context, 'logTime', {
       kind: kindFlag(context, 'task'),
       id: idFlag(context),
       hours: getOptionalNonNegativeIntegerFlag(context.flags, 'hours') ?? 0,
       minutes: getOptionalNonNegativeIntegerFlag(context.flags, 'minutes') ?? 0,
       category: getRequiredStringFlag(context.flags, 'category'),
       date: getOptionalStringFlag(context.flags, 'date') ?? today(),
-      description: await requiredText(context, 'body')
+      description: await requiredText(context, 'body'),
+      overtime: boolFlag(context, 'overtime')
     })
-    printResult(response, context.json, () => 'Logged.')
+    printResult(response, context.json, (result) => formatTimesheetSave('Logged', result))
   },
   'pms logtime categories': async (context) => {
     printResult(await call(context, 'logTimeCategories'), context.json, prettyJson)
@@ -300,5 +259,6 @@ export const CODEZERA_PMS_HANDLERS: Record<string, CommandHandler> = {
       draft: boolFlag(context, 'draft')
     })
     printResult(response, context.json, prettyJson)
-  }
+  },
+  ...CODEZERA_PMS_RECORD_HANDLERS
 }

@@ -1,5 +1,6 @@
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
+import { CODEZERA_PMS_RECORD_COMMAND_SPECS } from './codezera-pms-records'
 
 const NOTE = 'Runs through the Codezera desktop app with the PMS account connected in Settings.'
 
@@ -23,8 +24,8 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
     path: ['pms', 'list'],
     summary: 'List PMS tickets or tasks',
     usage:
-      'codezera pms list [--kind ticket|task] [--status <s>] [--search <text>] [--owner <userId|all>] [--offset <n>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'kind', 'status', 'search', 'owner', 'offset']
+      'codezera pms list [--kind ticket|task] [--status <s>] [--search <text>] [--owner <userId|all>] [--project <projectId>] [--offset <n>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'kind', 'status', 'search', 'owner', 'project', 'offset']
   },
   {
     path: ['pms', 'queue'],
@@ -51,10 +52,13 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['pms', 'images'],
     summary: "Download a ticket's attached images to a local temp folder",
-    usage: 'codezera pms images <ticketId> [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'id'],
+    usage: 'codezera pms images <ticketId> [--name <text>] [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'id', 'name'],
     positionalArgs: ['id'],
-    notes: ['Prints each local file path; open the files to view the images.']
+    notes: [
+      'Prints each local file path; open the files to view the images.',
+      '--name keeps only images whose name contains the text.'
+    ]
   },
   {
     path: ['pms', 'users'],
@@ -133,7 +137,7 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
     path: ['pms', 'logtime', 'add'],
     summary: 'Log time on a ticket or task',
     usage:
-      'codezera pms logtime add <id> --kind ticket|task [--hours <n>] [--minutes <n>] --category <value> [--date YYYY-MM-DD] (--body <text> | --body-file <path|->) [--json]',
+      'codezera pms logtime add <id> --kind ticket|task [--hours <n>] [--minutes <n>] --category <value> [--date YYYY-MM-DD] [--overtime] (--body <text> | --body-file <path|->) [--json]',
     allowedFlags: [
       ...GLOBAL_FLAGS,
       'id',
@@ -142,12 +146,16 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
       'minutes',
       'category',
       'date',
+      'overtime',
       'body',
       'body-file'
     ],
     positionalArgs: ['id'],
     examples: [
       'codezera pms logtime add 28073 --kind task --hours 1 --category coding --body "Fix"'
+    ],
+    notes: [
+      "On a task, its actual and plan start/end dates are then set to the span of the task's timesheets."
     ]
   },
   {
@@ -176,5 +184,6 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'type', 'date', 'name', 'body', 'body-file', 'to', 'draft'],
     repeatableFlags: ['to'],
     notes: ['The report always goes to your PMS managers; --to adds more recipients.']
-  }
+  },
+  ...CODEZERA_PMS_RECORD_COMMAND_SPECS
 ]

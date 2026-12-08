@@ -30,7 +30,7 @@ const PAGE_SIZE = 30
 
 const KindSchema = z.enum(['ticket', 'task'])
 export const IdSchema = z.string().regex(/^\d+$/)
-const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+export const DateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
 const ListArgsSchema = z.object({
   kind: KindSchema,
@@ -38,22 +38,11 @@ const ListArgsSchema = z.object({
   search: z.string().max(200),
   offset: z.number().int().min(0),
   /** An employee id, or `all` for everyone; the user's own when absent. */
-  ownerId: z.union([IdSchema, z.literal('all')]).optional()
+  ownerId: z.union([IdSchema, z.literal('all')]).optional(),
+  projectId: IdSchema.optional()
 })
 
 const ItemArgsSchema = z.object({ kind: KindSchema, id: IdSchema })
-
-const LogTimeArgsSchema = z
-  .object({
-    kind: KindSchema,
-    id: IdSchema,
-    hours: z.number().int().min(0).max(24),
-    minutes: z.number().int().min(0).max(59),
-    category: z.string().min(1).max(100),
-    date: DateSchema,
-    description: z.string().max(5000)
-  })
-  .refine((args) => args.hours * 60 + args.minutes > 0, 'Log at least one minute.')
 
 const MODULE: Record<PmsItemKind, string> = { ticket: 'HelpDesk', task: 'ProjectTask' }
 const STATUS_FIELD: Record<PmsItemKind, string> = {
@@ -182,6 +171,9 @@ export async function listPmsItems(input: unknown): Promise<PmsListResult> {
   if (args.status) {
     filters.push({ name: STATUS_FIELD[args.kind], value: args.status, operator: 'e' })
   }
+  if (args.projectId) {
+    filters.push(await projectFilter(pms, args.kind, args.projectId))
+  }
   const search = args.search.trim()
   if (search) {
     const ticketNumber = args.kind === 'ticket' ? /^#?(\d+)$/.exec(search) : null
@@ -251,6 +243,19 @@ export async function getPmsItem(input: unknown): Promise<PmsItemDetail> {
   }
 }
 
+/** CloudWORK filters tasks on the project id, but tickets only on the project name. */
+async function projectFilter(pms: PmsClient, kind: PmsItemKind, projectId: string) {
+  if (kind === 'task') {
+    return { name: 'projectid', value: projectId, operator: 'e' }
+  }
+  const project = await pms.openApi('retrieve', { module: 'Project', record: projectId })
+  const name = pmsField((project.data ?? {}) as PmsRecord, 'projectname')
+  if (!name) {
+    throw new Error(`PMS project ${projectId} was not found or you cannot view it.`)
+  }
+  return { name: 'related_project', value: name, operator: 'e' }
+}
+
 export function localDate(): string {
   const now = new Date()
   const pad = (value: number): string => String(value).padStart(2, '0')
@@ -272,40 +277,4 @@ export async function setPmsItemStatus(input: unknown): Promise<PmsItemDetail> {
     }
   )
   return getPmsItem({ kind: 'task', id })
-}
-
-export async function logPmsTime(input: unknown): Promise<void> {
-  const args = LogTimeArgsSchema.parse(input)
-  const pms = await connectedClient()
-  const item = await getPmsItem({ kind: args.kind, id: args.id })
-  const data: PmsRecord = {
-    related_to: args.id,
-    apply_date: args.date,
-    cptimesheets_hours: String(args.hours),
-    cptimesheets_minutes: String(args.minutes),
-    cptimesheets_task: args.category,
-    name: `Log ${args.date}`,
-    description: args.description.trim() || item.title,
-    assigned_user_id: `Users:${pms.user?.id ?? ''}`
-  }
-  // PMS only derives the project in its web form; reports group timesheets by it.
-  if (item.projectId) {
-    data.related_project = item.projectId
-  }
-  await pms.openApi('create', { module: 'CPTimeSheets' }, { module: 'CPTimeSheets', data })
-}
-
-export async function pmsLoggedHours(date: unknown): Promise<number> {
-  const day = DateSchema.parse(date)
-  const pms = await connectedClient()
-  const data = await pms.cloudWork({
-    RequestAction: 'getTotalTime',
-    Params: {
-      filters: [
-        { name: 'apply_date', value: `${day},${day}`, operator: 'between' },
-        { name: 'main_owner_id', value: pms.user?.id ?? '', operator: 'e' }
-      ]
-    }
-  })
-  return Number(pmsField(data, 'total')) || 0
 }

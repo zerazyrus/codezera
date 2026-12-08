@@ -136,3 +136,42 @@ export function taskStatusFields(status: string, today: string): PmsRecord {
   }
   return fields
 }
+
+/**
+ * ProjectTask fields to save: plan dates mirror the actual ones the caller set, then the status
+ * rules fill whatever the caller left out. A bare progress number becomes the `N%` picklist value.
+ */
+export function taskSaveFields(fields: Record<string, string>, today: string): PmsRecord {
+  const data: PmsRecord = { ...fields }
+  if (/^\d+$/.test(fields.projecttaskprogress ?? '')) {
+    data.projecttaskprogress = `${fields.projecttaskprogress}%`
+  }
+  if (fields.startdate && !('start_date_plan' in fields)) {
+    data.start_date_plan = fields.startdate
+  }
+  if (fields.enddate && !('end_date_plan' in fields)) {
+    data.end_date_plan = fields.enddate
+  }
+  if (fields.projecttaskstatus) {
+    for (const [key, value] of Object.entries(taskStatusFields(fields.projecttaskstatus, today))) {
+      if (!(key in data)) {
+        data[key] = value
+      }
+    }
+  }
+  return data
+}
+
+/** First and last of YYYY-MM-DD dates; null when there are none. */
+export function dateSpan(dates: string[]): { start: string; end: string } | null {
+  const sorted = dates.filter(Boolean).toSorted()
+  const [start] = sorted
+  const end = sorted.at(-1)
+  return start && end ? { start, end } : null
+}
+
+/** The record id an OpenAPI create returns, at the top level or inside `data`. */
+export function savedRecordId(payload: PmsRecord): string {
+  const data = pmsRecord(payload.data)
+  return pmsField(payload, 'record_id') || pmsField(data, 'record_id') || pmsField(data, 'id')
+}

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { PmsCreateTaskResult, PmsStatusOption } from '../../../shared/codezera/pms-types'
 import type { PmsClient } from './pms-client'
-import { pmsField, pmsHtmlToText, type PmsRecord } from './pms-records'
+import { pmsField, pmsHtmlToText, savedRecordId, type PmsRecord } from './pms-records'
 import { connectedClient, IdSchema, localDate, picklist } from './pms-service'
 import {
   linkedTaskDescription,
@@ -75,8 +75,7 @@ export async function createLinkedTask(
       }
     }
   )
-  const payload = (created.data ?? {}) as PmsRecord
-  return pmsField(created, 'record_id') || pmsField(payload, 'record_id') || pmsField(payload, 'id')
+  return savedRecordId(created)
 }
 
 /** `/pms task create --ticket`: a new task under the ticket, e.g. to log time on it. */

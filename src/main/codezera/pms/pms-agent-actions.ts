@@ -2,12 +2,25 @@ import {
   getPmsItem,
   getPmsStatus,
   listPmsItems,
-  logPmsTime,
-  pmsLoggedHours,
   pmsLogTimeCategories,
   pmsStatusOptions,
   setPmsItemStatus
 } from './pms-service'
+import {
+  deletePmsTimesheet,
+  listPmsTimesheets,
+  logPmsTime,
+  pmsLoggedHours,
+  updatePmsTimesheet
+} from './pms-timesheets'
+import {
+  createPmsTask,
+  createPmsTicket,
+  deletePmsRecord,
+  pmsFields,
+  pmsProjects,
+  updatePmsTask
+} from './pms-record-edits'
 import { pmsQueue, pmsTicketFieldOptions, pmsUsers } from './pms-queue'
 import {
   finishPmsTicket,
@@ -41,6 +54,15 @@ export const PMS_AGENT_ACTIONS: Record<string, (args: unknown) => Promise<unknow
   ticketFieldOptions: pmsTicketFieldOptions,
   logTime: logPmsTime,
   loggedHours: pmsLoggedHours,
+  timesheets: listPmsTimesheets,
+  updateTimesheet: updatePmsTimesheet,
+  deleteTimesheet: deletePmsTimesheet,
+  createTicket: createPmsTicket,
+  createTask: createPmsTask,
+  updateTask: updatePmsTask,
+  deleteRecord: deletePmsRecord,
+  projects: pmsProjects,
+  fields: pmsFields,
   reportPreview: pmsReportPreview,
   submitReport: submitPmsReport,
   comments: pmsComments,

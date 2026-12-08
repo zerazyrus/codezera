@@ -113,6 +113,8 @@ export type PmsListArgs = {
   offset: number
   /** An employee id, or `all` for everyone; the user's own when absent. */
   ownerId?: string
+  /** Only items of this Project record. */
+  projectId?: string
 }
 
 export type PmsListResult = { items: PmsItem[]; total: number; nextOffset: number | null }
@@ -127,7 +129,48 @@ export type PmsLogTimeArgs = {
   /** YYYY-MM-DD. */
   date: string
   description: string
+  /** Marks the time as overtime (`is_overtime`). */
+  overtime?: boolean
 }
+
+/** The new or edited timesheet; a task's actual and plan dates follow the span of its timesheets. */
+export type PmsTimesheetSaveResult = {
+  id: string
+  taskDates: { start: string; end: string } | null
+}
+
+/** One CPTimeSheets row; `recordKind` tells what the time was logged on. */
+export type PmsTimesheet = {
+  id: string
+  date: string
+  hours: number
+  recordId: string
+  recordKind: 'ticket' | 'task' | 'other'
+  recordLabel: string
+  projectLabel: string
+  description: string
+}
+
+export type PmsTimesheetList = {
+  from: string
+  to: string
+  totalHours: number
+  entries: PmsTimesheet[]
+}
+
+export type PmsProject = { id: string; name: string; status: string; url: string }
+
+/** A module field from PMS metadata, with its picklist values when it has some. */
+export type PmsFieldInfo = {
+  name: string
+  label: string
+  type: string
+  required: boolean
+  readonly: boolean
+  options: PmsStatusOption[]
+}
+
+export type PmsCreatedRecord = { id: string; url: string }
 
 /** How the missing-field form edits a ticket field; `reference` fields can only be set on the web. */
 export type PmsFormFieldKind = 'text' | 'textarea' | 'date' | 'picklist' | 'user' | 'reference'
@@ -283,7 +326,7 @@ export type PmsApi = {
   users: () => Promise<PmsUser[]>
   /** Picklist options of a ticket field, for the missing-field form. */
   ticketFieldOptions: (field: string) => Promise<PmsStatusOption[]>
-  logTime: (args: PmsLogTimeArgs) => Promise<void>
+  logTime: (args: PmsLogTimeArgs) => Promise<PmsTimesheetSaveResult>
   /** Hours the user logged on `date` (YYYY-MM-DD). */
   loggedHours: (date: string) => Promise<number>
   /** Daily/weekly report data from my timesheets, like `/pms bc` and `/pms bc tuần`. */
