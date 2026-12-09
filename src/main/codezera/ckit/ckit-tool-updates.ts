@@ -5,19 +5,12 @@ import { runProcess } from '@orca/process-host'
 import { z } from 'zod'
 import type { CkitToolUpdate, CkitToolUpdateResult } from '../../../shared/codezera/ckit-types'
 import { getCkitBinaryPath } from './ckit-quota'
+import { findUserOmpBinary } from './ckit-omp-credentials'
 
 const CHECK_TIMEOUT_MS = 30_000
 const UPDATE_TIMEOUT_MS = 10 * 60_000
 const CKIT_LATEST_RELEASE = 'https://api.github.com/repos/dante241/ckit_agent/releases/latest'
 const VERSION = /(\d+(?:\.\d+)+)/
-
-// ckit setup installs omp with curl on macOS/Linux and with `bun add -g` on Windows.
-function findOmpBinary(): string | undefined {
-  const exe = process.platform === 'win32' ? 'omp.exe' : 'omp'
-  return [join(homedir(), '.local', 'bin', exe), join(homedir(), '.bun', 'bin', exe)].find((p) =>
-    existsSync(p)
-  )
-}
 
 // Electron's PATH often lacks the installer dirs; `ckit up` needs curl and `omp update` may need bun.
 function toolEnv(): NodeJS.ProcessEnv {
@@ -61,7 +54,7 @@ async function checkCkit(): Promise<CkitToolUpdate | null> {
 
 // `omp update --check` follows the user's channel (stable/canary), which a registry lookup would not.
 async function checkOmp(): Promise<CkitToolUpdate | null> {
-  const bin = findOmpBinary()
+  const bin = findUserOmpBinary()
   if (!bin) {
     return null
   }
@@ -86,7 +79,7 @@ export async function runCkitToolUpdates(rawTools: unknown): Promise<CkitToolUpd
   const tools = z.array(z.enum(['ckit', 'omp'])).parse(rawTools)
   // ckit first: `ckit up` also reapplies its bundled omp files before omp itself moves.
   for (const tool of (['ckit', 'omp'] as const).filter((t) => tools.includes(t))) {
-    const program = tool === 'ckit' ? getCkitBinaryPath() : findOmpBinary()
+    const program = tool === 'ckit' ? getCkitBinaryPath() : findUserOmpBinary()
     if (!program || !existsSync(program)) {
       return { ok: false, tool, output: `${tool} is not installed.` }
     }

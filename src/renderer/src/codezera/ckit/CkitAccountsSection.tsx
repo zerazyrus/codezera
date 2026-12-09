@@ -192,7 +192,7 @@ function SetupSteps({
         <p className="text-xs text-muted-foreground">
           {translate(
             'codezera.ckit.step2Hint',
-            'Codezera checks the key with the gateway and saves it to {{path}} with the CloudGO Claude provider, then writes the team model roles and omp settings (memory, compaction, autolearn) to config.yml next to it, so ckit, omp and Codezera all use it. Settings you already changed are kept, and each file gets a backup.',
+            'Codezera checks the key with the gateway and saves it to {{path}}, where omp reads it, then writes the team model roles and omp settings (memory, compaction, autolearn) to config.yml next to it, so ckit, omp and Codezera all use it. Settings you already changed are kept, and each file gets a backup.',
             { path: status.configPath }
           )}
         </p>

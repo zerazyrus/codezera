@@ -11,6 +11,7 @@ import {
   getCkitBinaryPath,
   getCkitModelsPath
 } from './ckit-quota'
+import { importGatewayKeyIntoOmp, usesOmpCredentialStore } from './ckit-omp-credentials'
 
 const REQUEST_TIMEOUT_MS = 15_000
 const CKIT_COMMAND_TIMEOUT_MS = 30_000
@@ -324,7 +325,8 @@ export async function saveCkitApiKey(rawKey: unknown, rawOptions: unknown): Prom
     .parse(rawOptions)
   const apiKey = rawKey.trim()
   const models = await verifyKey(apiKey)
-  await saveProvider(apiKey, models)
+  // With the cloudgo-gateway extension omp keeps the key; ckit strips gateway blocks from models.yml.
+  await (usesOmpCredentialStore() ? importGatewayKeyIntoOmp(apiKey) : saveProvider(apiKey, models))
   // One write so the .codezera-bak backup holds the file as it was before Codezera touched it.
   const path = getOmpConfigPath()
   const doc = await readDocument(path)

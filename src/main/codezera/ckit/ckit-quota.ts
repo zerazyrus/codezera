@@ -5,6 +5,11 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { z } from 'zod'
 import type { CkitQuotaStatus, CkitQuotaWindow } from '../../../shared/codezera/ckit-types'
+import {
+  getOmpCredentialStorePath,
+  readGatewayKeyFromOmp,
+  usesOmpCredentialStore
+} from './ckit-omp-credentials'
 
 // Where install.sh / install.ps1 drop the binary by default.
 export function getCkitBinaryPath(): string {
@@ -91,12 +96,20 @@ export function parseCkitQuota(body: unknown): CkitQuotaWindow[] {
 }
 
 export async function getCkitQuota(): Promise<CkitQuotaStatus> {
-  const configPath = getCkitModelsPath()
+  const ompStore = usesOmpCredentialStore()
+  let configPath = ompStore ? getOmpCredentialStorePath() : getCkitModelsPath()
   let provider: GatewayProvider | null = null
-  try {
-    provider = pickGatewayProvider(await readFile(configPath, 'utf8'))
-  } catch {
-    // Missing or malformed models.yml both mean "not set up yet".
+  const ompKey = ompStore ? await readGatewayKeyFromOmp() : null
+  if (ompKey) {
+    provider = { name: CKIT_PROVIDER, baseUrl: CKIT_CLAUDE_BASE_URL, apiKey: ompKey }
+  } else {
+    // ckit leaves models.yml as-is when it could not move the key into omp.
+    try {
+      provider = pickGatewayProvider(await readFile(getCkitModelsPath(), 'utf8'))
+      configPath = provider ? getCkitModelsPath() : configPath
+    } catch {
+      // Missing or malformed models.yml both mean "not set up yet".
+    }
   }
   const ckitInstalled = existsSync(getCkitBinaryPath())
   if (!provider) {
