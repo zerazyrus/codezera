@@ -2703,7 +2703,12 @@
         "sshPlatformWithheld": "El host SSH aún no ha informado de su sistema operativo. Conéctate a él y vuelve a intentarlo.",
         "runtimePlatformWithheld": "El servidor de Orca aún no ha informado de su sistema operativo. Vuelve a conectarte y vuelve a intentarlo.",
         "runtimePlatformUpdate": "Este servidor de Orca no informa de su sistema operativo. Actualiza el servidor para iniciar agentes en él.",
-        "hostUnresolvedWithheld": "Orca aún no sabe qué host es el propietario de este espacio de trabajo."
+        "hostUnresolvedWithheld": "Orca aún no sabe qué host es el propietario de este espacio de trabajo.",
+        "relayedWslHostMachine": "el equipo donde se ejecuta el host WSL",
+        "relayedWslHostMachineOffline": "Orca no está conectado en {{machine}}. Vuelve a conectarte a Orca en ese equipo e inténtalo de nuevo.",
+        "relayedWslHostNeedsUpdate": "Actualiza Orca en este host WSL de {{machine}} para poder iniciar agentes en el host desde aquí.",
+        "relayedWslHostStopped": "Este host WSL está detenido. Inícialo en Orca en {{machine}} e inténtalo de nuevo.",
+        "relayedWslHostUnreachable": "Por ahora no es posible acceder a este host WSL desde {{machine}}. Si está detenido, inícialo en Orca en {{machine}} e inténtalo de nuevo."
       },
       "fileOwnerRuntimeTarget": {
         "unresolved": "No se pudo verificar qué host es el propietario de este archivo. Vuelve a abrir el archivo e inténtalo de nuevo."
@@ -9869,7 +9874,10 @@
           "pairedTwice": "Mismo servidor que {{value0}}, emparejado dos veces. Quita uno para poder editar sus proyectos.",
           "serverReplaced": "{{value0}} no es el servidor Orca al que estaba vinculado este equipo: Orca se conecta al host con otro usuario SSH o su servidor se ha reinstalado. Abre aquí el menú ⋯ y elige Olvidar…; después conecta el host SSH para vincularlo con su servidor actual.",
           "6f303a89a3": "Cambiar servidor",
-          "4ae8a4a381": "Quitar servidor"
+          "4ae8a4a381": "Quitar servidor",
+          "removeDefaultServerRowMenuDescription": "Este servidor es el host predeterminado para proyectos nuevos. Cambia el host predeterminado desde el menú ⋯ de un servidor antes de quitarlo. Las sesiones existentes del host se mantienen.",
+          "connectedNewProjectsRowMenuHint": "Conectado a {{value0}}. Para crear proyectos nuevos allí de forma predeterminada, elige «Abrir proyectos nuevos aquí» en su menú ⋯.",
+          "removeDefaultServerRowMenuBlocked": "Este servidor es el host predeterminado para proyectos nuevos. Cambia el host predeterminado desde el menú ⋯ de un servidor antes de quitarlo."
         },
         "RuntimePairingGeneratedUrlRows": {
           "0495f68959": "Copiar {{value0}}"
@@ -12613,7 +12621,9 @@
         "providerAccountScope": {
           "remoteServer": "Servidor remoto: {{value0}}",
           "remoteServerRateLimit": "El presupuesto de API de {{value0}} se obtiene de la CLI en este servidor remoto. Elige otro host en el menú Host de la parte superior de Ajustes para ver su presupuesto.",
-          "localRateLimit": "El presupuesto de API de {{value0}} se obtiene de la CLI en este cliente de escritorio. Elige un servidor en el menú Host de la parte superior de Ajustes para ver su presupuesto."
+          "localRateLimit": "El presupuesto de API de {{value0}} se obtiene de la CLI en este cliente de escritorio. Elige un servidor en el menú Host de la parte superior de Ajustes para ver su presupuesto.",
+          "remoteServerCredentialsDefaultHost": "Las credenciales y comprobaciones de cuenta de este proveedor pertenecen a este servidor remoto. Para usar otro host, cambia el host predeterminado en Ajustes > Servidores remotos de Orca.",
+          "localCredentialsDefaultHost": "Las credenciales y comprobaciones de cuenta de este proveedor pertenecen a este cliente de escritorio. Para usar un servidor, cambia el host predeterminado en Ajustes > Servidores remotos de Orca."
         },
         "settingOwnership": {
           "clientDefault": "Predeterminado del cliente",
@@ -13044,8 +13054,10 @@
           "updaterNotStartedHelp": "Las actualizaciones remotas están desactivadas: Orca en este servidor no ha iniciado su actualizador. Reinicia Orca allí y vuelve a comprobarlo, o actualízalo en el servidor.",
           "headlessServeHelp": "Las actualizaciones remotas están desactivadas: este servidor ejecuta orca serve sin un supervisor de actualizaciones, así que no puede reiniciarse en una versión nueva. Actualiza Orca en el servidor y luego reinicia su servicio.",
           "systemPackageHelp": "Las actualizaciones remotas están desactivadas: Orca se instaló en este servidor con un paquete del sistema u otro instalador que debe actualizarlo. Actualízalo de la misma forma en que se instaló, por ejemplo con apt o dnf para un .deb o .rpm.",
+          "disabledByHostPolicyHelp": "Las actualizaciones remotas están desactivadas. El administrador de este servidor ha desactivado las actualizaciones de Orca.",
           "devBuildHelp": "Las actualizaciones remotas están desactivadas: este servidor ejecuta una compilación de desarrollo. Actualízala desde su copia del código fuente.",
-          "legacyHelp": "Las actualizaciones remotas no están disponibles para este servidor. Actualiza Orca en el servidor."
+          "legacyHelp": "Las actualizaciones remotas no están disponibles para este servidor. Actualiza Orca en el servidor.",
+          "managedOverSshRowMenuHelp": "Este cliente de escritorio actualiza el servidor por SSH. En «Servidores remotos de Orca», elige «Actualizar Orca en este host» en el menú ⋯ del servidor."
         },
         "BrowserLinkRoutingSetting": {
           "description": "Abre los enlaces http(s) de cualquier parte de Orca en su navegador integrado. Las páginas de inicio de sesión y {{shortcut}} siempre usan el navegador del sistema.",
@@ -13904,7 +13916,8 @@
             "snapshotSpace": "No se hizo: este host no tiene espacio para la copia que Orca hace antes de actualizar. Libera espacio en el host y vuelve a intentarlo.",
             "policyRefused": "No se hizo: Orca no activará esta compilación en este host. Revisa el host y vuelve a actualizar, o actualiza Orca primero si una versión más reciente de Orca lo ejecutó por última vez.",
             "hostNewer": "No se hizo: una versión más reciente de Orca ejecutó por última vez el servidor de este host. Actualiza Orca y vuelve a intentarlo.",
-            "preflightFailed": "No se hizo: el nuevo servidor de Orca no superó su comprobación de inicio en este host, así que Orca dejó el host como estaba."
+            "preflightFailed": "No se hizo: el nuevo servidor de Orca no superó su comprobación de inicio en este host, así que Orca dejó el host como estaba.",
+            "defaultServerRowMenu": "No se completó: este servidor es el host predeterminado para proyectos nuevos. Cambia el host predeterminado desde el menú ⋯ de un servidor antes de detenerlo."
           },
           "reassurance": "Se ejecuta en cada host y se accede a través de tu propia conexión SSH. Tu código y tus archivos se quedan donde están. Solo la lista de proyectos, pestañas y terminales de Orca pasa al host."
         },
@@ -14213,7 +14226,17 @@
           "setUp": "Configurar",
           "overYourSsh": "Mediante tu conexión SSH",
           "installViaSsh": "Instalar por SSH",
-          "newerThanApp": "Más reciente que esta app (v{{version}})"
+          "newerThanApp": "Más reciente que esta app (v{{version}})",
+          "defaultHostFallback": "Proyectos nuevos en {{name}}",
+          "useThisComputer": "Usar este equipo",
+          "notShared": "No compartido",
+          "add": "Agregar",
+          "noServers": "Sin servidores",
+          "makeLocalDefault": "Abrir proyectos nuevos en este equipo",
+          "updateArrow": "→ {{version}}",
+          "sharedLinks_one": "Compartido · {{count}} enlace",
+          "sharedLinks_many": "Compartido · {{count}} enlaces",
+          "sharedLinks_other": "Compartido · {{count}} enlaces"
         },
         "networkAddress": {
           "tailscale": "Tailscale · {{address}}",
@@ -16709,6 +16732,11 @@
                 }
               }
             }
+          },
+          "manageSettings": {
+            "discardForHostsDescription": "Al abrir la configuración de hosts, se cerrará este formulario y se descartarán tus cambios no guardados.",
+            "discardForProjectsDescription": "Al abrir la configuración de proyectos, se cerrará este formulario y se descartarán tus cambios no guardados.",
+            "discardTitle": "¿Descartar los cambios no guardados?"
           }
         }
       },
@@ -17579,7 +17607,9 @@
           "593f2193f6": "Este borrador superó el límite seguro de visualización, pero aún se puede guardar."
         },
         "DiffSectionHeader": {
-          "8915726e93": "Copiar ruta"
+          "8915726e93": "Copiar ruta",
+          "collapseSection": "Contraer {{name}}",
+          "expandSection": "Expandir {{name}}"
         },
         "EditorContent": {
           "56dba34e1a": "(editar en modo fuente)",
@@ -20641,7 +20671,8 @@
         "requestedVersionUnavailable": "El actualizador del servidor no ofreció la versión Orca solicitada.",
         "updateUnavailable": "El servidor no informó una actualización disponible.",
         "downloadIncomplete": "La actualización del servidor no terminó de descargarse.",
-        "reconnectTimeout": "El servidor no se volvió a conectar en la versión actualizada."
+        "reconnectTimeout": "El servidor no se volvió a conectar en la versión actualizada.",
+        "serverPolicyBlocked": "La política del administrador de este servidor no permite esta actualización."
       },
       "webRuntimeSession": {
         "remoteHostDisconnected": "El espacio de trabajo no está conectado a un host Orca remoto.",
@@ -21292,7 +21323,8 @@
         "runLivePlan_one": "Actualizando el plan {{count}} veces",
         "runLiveTool_one": "Usando {{count}} herramienta",
         "runLiveTool_other": "Usando {{count}} herramientas",
-        "runLiveTool_many": "Usando {{count}} herramientas"
+        "runLiveTool_many": "Usando {{count}} herramientas",
+        "openCurrentFile": "{{action}} (versión actual)"
       },
       "status": {
         "responding": "El agente está respondiendo",
@@ -21455,7 +21487,8 @@
         "notFound": "No se encontró el archivo: {{value0}}",
         "unverifiable": "No se pudo comprobar {{value0}}: {{value1}}",
         "unresolved": "No se pudo resolver {{value0}} en este espacio de trabajo",
-        "folderUnavailable": "Este equipo no puede abrir la carpeta {{value0}}"
+        "folderUnavailable": "Este equipo no puede abrir la carpeta {{value0}}",
+        "orcaBrowserFailed": "No se pudo abrir {{value0}} en el navegador de Orca"
       },
       "contextUsage": {
         "label": "Contexto: {{used}} de {{window}} tokens, {{percent}} % usados",
@@ -21695,7 +21728,9 @@
         "changedFiles_many": "{{count}} archivos modificados",
         "showMoreFiles": "Mostrar {{count}} más",
         "hide": "Ocultar",
-        "hidden": "Orca ya no mostrará las diferencias de los turnos"
+        "hidden": "Orca ya no mostrará las diferencias de los turnos",
+        "deleted": "Eliminado",
+        "showDiff": "Mostrar diff: {{path}}"
       },
       "notices": {
         "contextCleared": "Contexto borrado",
@@ -22345,6 +22380,9 @@
         "changes_many": "{{count}} cambios",
         "reviewChanges_one": "Revisar {{count}} cambio",
         "reviewChanges_other": "Revisar {{count}} cambios",
+        "turnedOff_one": "Limpieza desactivada: falló {{count}} limpieza. {{error}}",
+        "turnedOff_many": "Limpieza desactivada: fallaron las últimas {{count}} limpiezas. {{error}}",
+        "turnedOff_other": "Limpieza desactivada: fallaron las últimas {{count}} limpiezas. {{error}}",
         "reviewChanges_many": "Revisar {{count}} cambios"
       },
       "tookOver": "Se hizo cargo de {{workspace}}",
@@ -22634,7 +22672,7 @@
         "unavailableState": "Estado no disponible",
         "needsYou": "Esperando tu respuesta",
         "worker": "Trabajador",
-        "agent": "Agente",
+        "agent": "Subagente",
         "command": "Comando",
         "workflow": "Flujo de trabajo",
         "monitor": "Monitor",
@@ -22903,6 +22941,9 @@
       },
       "harnessSwitch": {
         "pendingNextTurn": "Se cambiará a {{agent}} para tu próximo mensaje"
+      },
+      "attachment": {
+        "preview": "Previsualizar archivo adjunto"
       }
     },
     "tab": {
@@ -22946,6 +22987,10 @@
           "githubPullRequestNumber": "PR #{{value0}}"
         },
         "browse": {
+          "gitNotCheckedOffline": "Sin comprobar (anfitrión sin conexión)",
+          "sortedByOldestActivity": "Actividad más antigua primero",
+          "sortedByRecentActivity": "Actividad más reciente primero",
+          "sortedBy": "Orden: {{field}}",
           "facet": {
             "agent": "Agente",
             "git": "Git",
@@ -23190,12 +23235,21 @@
           "showMore": "Mostrar {{count}} más"
         },
         "review": {
+          "scannedJustNow": "Análisis recién realizado",
+          "scannedSecondsAgo": "Análisis hace {{count}} s",
+          "scannedMinutesAgo": "Análisis hace {{count}} min",
+          "scannedHoursAgo": "Análisis hace {{count}} h",
+          "scannedWithSelections": "{{freshness}} · Selección conservada",
           "title": "Revisar espacios de trabajo",
           "refresh": "Actualizar",
           "checking": "Buscando cambios",
           "updatesAvailable": "Hay novedades. Actualizar"
         },
         "row": {
+          "lastActiveLabel": "Última actividad",
+          "activityUnknownShort": "Se desconoce",
+          "lastActiveUnknownUnreachable": "Se desconoce · No se puede acceder al anfitrión remoto {{host}}",
+          "lastActiveUnknownGitError": "Se desconoce · Estado de Git no disponible",
           "reviewLabel": "Revisión",
           "statusLabel": "Estado",
           "signalsLabel": "Señales",
@@ -23217,6 +23271,8 @@
           "selected": "{{count}} seleccionados"
         },
         "footer": {
+          "clearSelection": "Quitar selección",
+          "selectedWithSize": "Selección: {{count}} · {{size}}",
           "delete_one": "Eliminar {{count}} espacio de trabajo",
           "delete_other": "Eliminar {{count}} espacios de trabajo",
           "delete_many": "Eliminar {{count}} espacios de trabajo",
@@ -23676,12 +23732,36 @@
         "folderArchiveFieldDescription": "Se ejecuta antes de eliminar un espacio de trabajo."
       },
       "workspaceCleanup": {
+        "folderCluster": {
+          "label": "Espacio de trabajo de carpeta",
+          "wholeFolderKept": "Se conserva toda la carpeta",
+          "deleteTogether": "Los espacios de trabajo de la carpeta se eliminan juntos"
+        },
         "title": "Limpieza de espacios de trabajo",
         "description": "Elimina los espacios de trabajo con los que ya terminaste. Antes de eliminar nada, Orca vuelve a comprobar si hay trabajo sin guardar.",
         "unsupportedHost": "Este host ejecuta una versión de Orca sin limpieza automática. Actualiza Orca en él para usar estos ajustes.",
         "previewFailed": "No se pudo comprobar con qué espacios de trabajo coincide este cambio.",
         "pinFailed": "No se pudo conservar {{name}}.",
         "rules": {
+          "previewRuleAria": "Vista previa de la regla «{{rule}}»",
+          "workspaceCountWithSize_one": "1 espacio de trabajo · {{size}}",
+          "workspaceCountWithSize_other": "{{count}} espacios de trabajo · {{size}}",
+          "workspaceCountWithSize_many": "{{count}} espacios de trabajo · {{size}}",
+          "workspaceCount_one": "1 espacio de trabajo",
+          "workspaceCount_other": "{{count}} espacios de trabajo",
+          "workspaceCount_many": "{{count}} espacios de trabajo",
+          "matchingNowWithSize": "Coincidencias actuales: {{count}} · {{size}}",
+          "matchingNow": "Coincidencias actuales: {{count}}",
+          "workspaceCountWithSizeHide_one": "1 espacio de trabajo · {{size}} · Ocultar",
+          "workspaceCountWithSizeHide_other": "{{count}} espacios de trabajo · {{size}} · Ocultar",
+          "workspaceCountWithSizeHide_many": "{{count}} espacios de trabajo · {{size}} · Ocultar",
+          "workspaceCountHide_one": "1 espacio de trabajo · Ocultar",
+          "workspaceCountHide_other": "{{count}} espacios de trabajo · Ocultar",
+          "workspaceCountHide_many": "{{count}} espacios de trabajo · Ocultar",
+          "previewMatches": "Previsualizar coincidencias",
+          "previewEmpty": "Ahora mismo ningún espacio de trabajo cumple esta regla.",
+          "dryRunNote": "Solo una simulación. Esta regla no elimina nada hasta que la actives.",
+          "nextRunNote": "Se eliminarán en la próxima limpieza.",
           "branchNote": "Las ramas fusionadas se eliminan con su espacio de trabajo. Las ramas sin fusionar se conservan.",
           "recommended": "Recomendado",
           "inactiveDescription": "Sin actividad durante {{count}} días.",
@@ -23862,6 +23942,9 @@
           "turnOff": "Desactivar la protección"
         },
         "pinAndKeep": {
+          "keptWithFolder": "Se conserva con la carpeta",
+          "pinned": "Fijado",
+          "short": "Fijar y conservar",
           "description": "Los espacios de trabajo seleccionados se fijarán cuando confirmes. Los espacios de trabajo fijados quedan excluidos de la limpieza automática hasta que los desfijes.",
           "named": "Fijar y conservar {{name}}"
         },
@@ -23886,6 +23969,9 @@
       },
       "repository": {
         "workspaceCleanup": {
+          "dialogRuleTitle": "las reglas de limpieza de {{name}}",
+          "paused": "La limpieza automática de {{name}} está en pausa.",
+          "followingGlobal": "Se aplican las reglas globales: {{rules}}.",
           "title": "Limpieza de espacios de trabajo",
           "description": "Reglas solo para {{name}}. Usar global sigue Ajustes / Limpieza de espacios de trabajo.",
           "useGlobal": "Usar global",
@@ -23970,6 +24056,7 @@
         }
       },
       "hostScope": {
+        "loadFailed": "No se pudieron cargar los ajustes de este host.",
         "updateHostToChange": "Actualiza Orca en {{host}} para cambiar este ajuste allí.",
         "updateFailed": "No se pudo actualizar el ajuste en {{host}}."
       },
@@ -24614,7 +24701,8 @@
       "empty": "No hay cookies de Google que borrar en {{profile}}.",
       "remaining": "No se pudieron quitar algunas cookies de Google de {{profile}}. Inténtalo de nuevo.",
       "unverified": "No se pudieron comprobar las cookies de Google de {{profile}}. Inténtalo de nuevo.",
-      "fe3f6e1721": "Cookies de Google"
+      "fe3f6e1721": "Cookies de Google",
+      "explanationUpdated": "Orca importa las cookies de sesión de Google y omite las cookies de integridad vinculadas al dispositivo. Si Google sigue mostrando la cuenta equivocada o cierra tu sesión repetidamente, borra las cookies de Google del perfil activo y vuelve a iniciar sesión. La sesión en los demás sitios sigue abierta."
     },
     "newTab": {
       "emptyHint": "Busca o introduce una dirección arriba. Aquí aparecerán los sitios que visites, los servidores de desarrollo que se ejecuten en este espacio de trabajo, y su PR e incidencia.",
@@ -24633,7 +24721,8 @@
       "checks": {
         "failing": "Comprobaciones fallidas",
         "passing": "Comprobaciones correctas",
-        "pending": "Comprobaciones pendientes"
+        "pending": "Comprobaciones pendientes",
+        "canceled": "Comprobaciones canceladas"
       },
       "runningElsewhere": "{{count}} ejecutándose en otros espacios de trabajo"
     },
@@ -24800,7 +24889,8 @@
       "search": "Buscar en el historial",
       "title": "Historial",
       "today": "Hoy",
-      "yesterday": "Ayer"
+      "yesterday": "Ayer",
+      "showMore": "Mostrar más (sin mostrar: {{count}})"
     },
     "extensions": {
       "menu": "Extensiones",
@@ -25013,6 +25103,49 @@
       }
     },
     "import": {
+      "unavailableInWeb": "La importación de datos del navegador no está disponible en el cliente web.",
+      "menuItem": "Importar datos del navegador…",
+      "fileImported": "Cookies importadas del archivo: {{count}}.",
+      "category": {
+        "passwords": "Contraseñas guardadas",
+        "cookies": "Cookies",
+        "history": "Historial de navegación",
+        "extensions": "Extensiones"
+      },
+      "completeTitle": "Importación completada",
+      "retry": "Reintentar",
+      "done": "Listo",
+      "title": "Importar desde tu navegador",
+      "subtitle": "Elige qué datos quieres importar al navegador integrado",
+      "fromLabel": "Origen",
+      "noBrowsers": "No se encontraron navegadores compatibles en este dispositivo.",
+      "detectingBrowsers": "Buscando navegadores instalados…",
+      "chromiumOnly": "Solo navegadores basados en Chromium",
+      "fromFile": "Archivo de cookies…",
+      "cancel": "Cancelar",
+      "importing": "Importando…",
+      "submit": "Importar",
+      "result": {
+        "passwordsCount": "Contraseñas añadidas: {{count}}",
+        "cookiesCount": "Cookies importadas: {{count}}",
+        "historyCount": "Páginas importadas: {{count}}",
+        "extensionsCount": "Instaladas: {{count}}",
+        "extensionsAlready": "Ya instaladas: {{count}}"
+      },
+      "cookieWarning": {
+        "undecryptable": "Cookies que no se pudieron descifrar: {{count}}. Prueba a cerrar el navegador o a importar un archivo de cookies.",
+        "partitionSkipped": "Cookies con particiones de sitio ilegibles: {{count}}.",
+        "writeRejected": "Cookies que no se pudieron guardar en la sesión: {{count}}."
+      },
+      "actionShort": "Importar",
+      "completeSubtitle": "Resumen de {{browser}}",
+      "completeSubtitleGeneric": "Consulta los resultados de la importación a continuación",
+      "localProfilesOnly": "Solo perfiles locales",
+      "status": {
+        "success": "Importado",
+        "warning": "Importado con advertencias",
+        "error": "Error"
+      },
       "cookiesHost": "Se importan en {{host}}"
     }
   },
@@ -26780,9 +26913,7 @@
       "changesIncomplete": "Algunos cambios no se pudieron comprobar por completo.",
       "detachingChildren": "Separando hijos...",
       "nestedChildrenCannotBeKept": "Las carpetas de espacios de trabajo hijos que están dentro de este espacio de trabajo deben moverse fuera de él para poder conservarlas.",
-      "childrenChanged": "Los espacios de trabajo hijos cambiaron. Revisa la lista de espacios de trabajo y vuelve a intentarlo.",
       "childrenChangedClearPreserve": "Los espacios de trabajo hijos cambiaron. Desmarca esta opción para revisar la eliminación.",
-      "detachFailed": "No se pudieron separar todos los espacios de trabajo hijos. El padre no se eliminó. {{error}}",
       "workspacesToReview": "Espacios de trabajo que revisar",
       "showDetails": "Mostrar detalles",
       "workspaceCount_one": "{{count}} espacio de trabajo",
@@ -26810,6 +26941,16 @@
       "reason": {
         "submodulesNoForce": "Este espacio de trabajo tiene submódulos."
       }
+    },
+    "archiveTrust": {
+      "deletedApproveTitle": "¿Aprobar el script de archivado de {{repo}}?",
+      "deletedApproveBody": "El espacio de trabajo se eliminó sin ejecutar el script. Apruébalo para que pueda ejecutarse al eliminar espacios de trabajo en el futuro. Apruébalo solo si confías en <repo/>.",
+      "inspectionFailed": "No se pudo cargar orca.yaml para la aprobación.",
+      "inspectionFailedDescription": "Comprueba que se pueda acceder al host del repositorio y que orca.yaml sea válido. Luego, inténtalo de nuevo."
+    },
+    "archiveWarning": {
+      "orManualHowToRun": "También puedes ejecutar el script de archivado manualmente desde el repositorio.",
+      "reviewAndApprove": "Revisar y aprobar"
     }
   },
   "mediaPreview": {
@@ -26912,7 +27053,29 @@
     "moreActions": "Más opciones de eliminación forzada",
     "moreBranchActions": "Más opciones para eliminar ramas",
     "alwaysForceDeleteBranchesDescription": "Se aplica a las ramas conservadas tras futuras eliminaciones de espacios de trabajo.",
-    "alwaysForceDeleteBranches": "Eliminar siempre las ramas conservadas"
+    "alwaysForceDeleteBranches": "Eliminar siempre las ramas conservadas",
+    "branchRefusal": {
+      "batchNoneDeleted_one": "No se pudo eliminar {{count}} rama",
+      "batchNoneDeleted_other": "No se pudo eliminar ninguna de las {{count}} ramas",
+      "batchNoneDeleted_many": "No se pudo eliminar ninguna de las {{count}} ramas",
+      "moreCount_one": "+{{count}} más",
+      "moreCount_other": "+{{count}} más",
+      "moreCount_many": "+{{count}} más",
+      "notPending": "Ya no está pendiente de eliminación.",
+      "checkedOut": "Está activa en otro worktree.",
+      "moved": "Cambió desde que se eliminó el espacio de trabajo.",
+      "hostAmbiguous": "Coincide con más de un host.",
+      "projectUnavailable": "No se encontró el proyecto.",
+      "runtimeUnavailable": "El host no está disponible.",
+      "folderWorkspace": "Los espacios de trabajo de carpeta no tienen ramas de Git.",
+      "missingCommit": "No hay un commit guardado con el que comparar.",
+      "invalidName": "Nombre de rama no válido.",
+      "singleTitle": "No se pudo eliminar «{{branch}}»",
+      "hostMultiplePending": "Está pendiente de eliminación en más de un host.",
+      "unknown": "Error inesperado.",
+      "details": "Detalles",
+      "retry": "Reintentar"
+    }
   },
   "workspace": {
     "branchChoice": {
@@ -27618,7 +27781,7 @@
       "repair": "Arregla primero el runtime de WSL de este proyecto: falta su distribución o WSL no está disponible.",
       "notWindowsDrive": "Una carpeta de este proyecto no está en una unidad de Windows.",
       "gitMissing": "Git para Windows no está instalado. Instálalo desde git-scm.com y vuelve a intentarlo.",
-      "wslWorktrees": "Git de WSL creó estos espacios de trabajo y Git para Windows no puede leerlos: {{paths}}. Quítalos o mantén este proyecto con Git de WSL.",
+      "wslWorktrees": "Git de WSL creó estos espacios de trabajo y Git for Windows no puede leerlos: {{paths}}. Selecciona «Repair» para que apunten a rutas de Windows. Después, git no podrá usarlos desde las terminales de WSL, tal como ocurre con los espacios de trabajo que crea Git for Windows. También puedes quitarlos o seguir usando Git de WSL para este proyecto.",
       "worktreeFolder": "Los espacios de trabajo nuevos de este proyecto están configurados para crearse dentro de WSL. Elige primero una carpeta en una unidad de Windows en los ajustes de este proyecto."
     }
   },
@@ -28021,6 +28184,24 @@
       "skipOne": "Omitir {{name}}",
       "skipMany": "Omitir {{n}} proyectos"
     },
+    "repair": {
+      "action": "Reparar",
+      "running": "Reparando…",
+      "startFirst": "Inicia el host WSL y vuelve a elegir «Reparar».",
+      "confirm": "La reparación hace que los enlaces de estos worktrees apunten a rutas de Linux antes del traslado. Hasta que el proyecto se mueva al host {{distro}}, Git para Windows y Orca en este equipo no podrán usarlos. Git para Windows podría depurar sus registros más adelante. Ahora no se elimina nada.",
+      "confirmAction": "Reparar para el traslado",
+      "gitTooOld": "Actualiza Git en {{distro}} a la versión 2.31 o posterior (la instalada es {{version}}) y vuelve a elegir «Reparar».",
+      "windowsGitTooOld": "Actualiza Git para Windows a la versión 2.31 o posterior (la instalada es {{version}}) y vuelve a elegir «Reparar».",
+      "blockedTitle": "La reparación no hizo ningún cambio",
+      "blockedMissing": "{{path}} (su carpeta ya no existe)",
+      "blockedUnreadable": "{{path}} (Orca no puede acceder a su carpeta)",
+      "blockedOutOfReach": "{{path}} (esta instalación de Git no puede acceder a la ruta)",
+      "blockedOtherRepo": "{{path}} (su carpeta contiene ahora un worktree de otro repositorio)",
+      "blockedWindowsGit": "Todos los worktrees deben poder repararse. Estos no se pueden reparar: {{list}}. Si falta la carpeta de uno de ellos, ejecuta git worktree remove --force seguido de su ruta en el proyecto con Git para Windows. Para los demás, consulta allí la salida de git worktree list. Luego vuelve a elegir «Reparar».",
+      "blockedWslGit": "Todos los worktrees deben poder repararse. Estos no se pueden reparar: {{list}}. Si falta la carpeta de uno de ellos, ejecuta git worktree remove --force seguido de su ruta en el proyecto desde WSL. Para los demás, consulta allí la salida de git worktree list. Luego vuelve a elegir «Reparar».",
+      "done": "Se repararon los enlaces de los worktrees.",
+      "failed": "Orca no pudo reparar estos worktrees. No se eliminó nada. Revísalos con git worktree list e inténtalo de nuevo."
+    },
     "title": "Mover proyectos al host {{distro}}",
     "loading": "Comprobando los proyectos de {{distro}}…",
     "runningTitle": "Moviendo al host {{distro}}",
@@ -28147,10 +28328,10 @@
       "mixedLocations": "Algunas de sus carpetas están fuera de esta distro, así que se queda en este equipo.",
       "notLocal": "Ya se ejecuta en otro host.",
       "other": "No se puede mover.",
-      "windowsGitWorktrees": "Git para Windows registró algunos de sus worktrees, incluidos los que se eliminaron después, y Git en el host WSL no puede usar esos registros. Quita esos worktrees o ejecuta git worktree repair desde WSL, y luego muévelo.",
-      "windowsGitDir": "Su carpeta de Git está vinculada mediante una ruta de Windows (un worktree o una carpeta de Git independiente que configuró Git para Windows), que Git en el host WSL no puede seguir.",
+      "windowsGitWorktrees": "Git for Windows registró algunos worktrees del proyecto y Git en el host WSL no puede usar esos registros. Selecciona «Repair» para que apunten a rutas de Linux. Se indicará qué worktrees no se pueden reparar.",
+      "windowsGitDir": "La carpeta de Git está enlazada mediante una ruta de Windows que Git en el host WSL no puede seguir. Git for Windows configuró el enlace para un worktree o para una carpeta de Git independiente. Si es un worktree, ejecuta git worktree repair desde su proyecto principal en WSL y pasa la carpeta del worktree como argumento. Si es una carpeta de Git independiente, sustituye la ruta de su archivo .git por una ruta de Linux. Luego vuelve a comprobarlo.",
       "gitUnreadable": "Orca no pudo leer a tiempo sus detalles de Git para comprobarlos, así que se queda en este equipo. Vuelve a comprobarlo en un momento.",
-      "mappedDriveUnverifiable": "Orca no pudo comprobar ahora a dónde apunta su letra de unidad. Asegúrate de que la unidad esté conectada y vuelve a comprobarlo."
+      "mappedDriveUnverifiable": "Orca no ha podido comprobar a dónde apunta la letra de unidad del proyecto. Abre la unidad en File Explorer para que Windows vuelva a conectarla y luego selecciona «Verificar de nuevo»."
     },
     "reloadToast": {
       "title": "Recarga para terminar el traslado"
@@ -28230,9 +28411,6 @@
       "move": "Mover al host {{distro}}…",
       "remove": "Quitar de Orca…",
       "refusal": "Los proyectos de {{distro}} abiertos desde Windows están sin conexión. Muévelos al host {{distro}} o quítalos de Orca."
-    },
-    "repair": {
-      "blockedUnreadable": "{{path}} (Orca no puede acceder a su carpeta)"
     }
   },
   "automations": {
@@ -31767,6 +31945,11 @@
       "homeTitle": "Inicio"
     },
     "settingsView": {
+      "project": "Proyecto",
+      "boundProject": "Proyecto vinculado",
+      "boundProjectDetail": "Opcional. Déjalo sin asignar para mantener este bot como un bot de carpeta independiente.",
+      "standaloneBot": "Ninguno (independiente)",
+      "secretGrantDetail": "Permitir que este bot use este secreto del proyecto en ejecuciones aprobadas por el propietario del bot.",
       "pathCopied": "Ruta copiada",
       "computerOnHostFoot": "Sus conectores, herramientas y archivos están en {{host}}. Los ajustes de todos los bots de {{host}} están en Ajustes › Bots.",
       "computerFoot": "Sus conectores, herramientas y archivos están en este equipo.",
@@ -32581,15 +32764,28 @@
     "unavailable": "Espera a que la conversación esté lista antes de enviar los mensajes en cola.",
     "working": "Espera a que el agente termine antes de enviar los mensajes en cola."
   },
+  "statusBar": {
+    "attention": {
+      "wslHosts": "Hosts WSL",
+      "wslUpdatesDeferred_one": "{{count}} actualización aplazada",
+      "wslUpdatesDeferred_other": "{{count}} actualizaciones aplazadas",
+      "wslUpdatesDeferred_many": "{{count}} actualizaciones aplazadas",
+      "wslUpdatesDeferredTooltip": "Abre «Hosts WSL» para ver el motivo y actualizar."
+    },
+    "plugins": {
+      "unavailableOnPage": "No disponible en esta página"
+    }
+  },
   "workspaceCleanup": {
     "removal": {
       "gitUnconfirmed": "No se pudo verificar con Git, así que la limpieza quedó sin terminar",
       "replacementCheckoutKept": "Se conservó esta carpeta porque ahora la usa un nuevo checkout"
     }
   },
-  "statusBar": {
-    "plugins": {
-      "unavailableOnPage": "No disponible en esta página"
+  "files": {
+    "changedFile": {
+      "openInOrcaBrowserToSide": "Abrir en el navegador de Orca al lado",
+      "openMarkdownPreviewToSide": "Abrir vista previa de Markdown al lado"
     }
   }
 }

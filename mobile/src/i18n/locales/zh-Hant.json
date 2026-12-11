@@ -360,6 +360,15 @@
     }
   },
   "chat": {
+    "botContext": {
+      "memory": "記憶已在此聊天之外被編輯",
+      "soul": "已套用更新後的靈魂"
+    },
+    "tidyUp": {
+      "tidiedMemory": "已整理記憶",
+      "changes_one": "{{count}} 項變更",
+      "changes_other": "{{count}} 項變更"
+    },
     "ask": {
       "send": "傳送",
       "notNow": "暫時不要",
@@ -1345,6 +1354,10 @@
       "serverAccess": "允許 {{server}} 上的代理傳送訊息給這裡的機器人嗎？",
       "allow": "允許",
       "notNow": "稍後再說"
+    },
+    "tidyUpOff": {
+      "turnedOff_one": "整理已關閉：最近 {{count}} 次整理失敗。{{error}}",
+      "turnedOff_other": "整理已關閉：最近 {{count}} 次整理失敗。{{error}}"
     },
     "mcp": {
       "status": {
@@ -2688,6 +2701,7 @@
       "failedGeneric": "更新在完成前已停止。",
       "failedManual": "這台電腦必須手動更新。",
       "failedPolicy": "你的更新政策不允許此更新。",
+      "failedServerPolicy": "此伺服器管理員的原則不允許這次更新。",
       "failedVersionMismatch": "已下載的更新在安裝前有所變更。請先重新檢查再重試。",
       "failedGone": "電腦已不再提供此更新。",
       "failedDownload": "下載已中斷。",
