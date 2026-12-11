@@ -1,6 +1,7 @@
 // Codezera packaging overlay: keeps Orca's config untouched so upstream merges never conflict here.
+const { execFileSync } = require('node:child_process')
 const { copyFileSync, readFileSync, writeFileSync } = require('node:fs')
-const { join } = require('node:path')
+const { join, resolve } = require('node:path')
 const base = require('./electron-builder.config.cjs')
 
 // Orca's mac shim hardcodes `MacOS/Orca`, but the executable is named after productName.
@@ -15,6 +16,40 @@ function writeMacCliShims(context) {
   }
   writeFileSync(shim, source.replace(orcaLine, `ELECTRON="$CONTENTS/MacOS/${appName}"`))
   copyFileSync(shim, join(binDir, 'codezera'))
+}
+
+// The helper verifies its socket peer by Team ID only when it has the hardened runtime, which Orca
+// adds for its own releases; without it the helper trusts Orca's bundle ids and rejects Codezera.
+function signMacComputerUseHelperHardened(context) {
+  const identity = process.env.ORCA_COMPUTER_MACOS_SIGN_IDENTITY ?? process.env.CSC_NAME
+  if (!identity) {
+    return
+  }
+  const appName = context.packager.appInfo.productFilename
+  const helper = join(
+    context.appOutDir,
+    `${appName}.app`,
+    'Contents',
+    'Resources',
+    'Orca Computer Use.app'
+  )
+  const entitlements = resolve(__dirname, '../resources/build/entitlements.computer-use.mac.plist')
+  execFileSync(
+    'codesign',
+    [
+      '--force',
+      '--deep',
+      '--sign',
+      identity,
+      '--options',
+      'runtime',
+      '--entitlements',
+      entitlements,
+      helper
+    ],
+    { stdio: 'inherit' }
+  )
+  execFileSync('codesign', ['--verify', '--deep', '--strict', helper], { stdio: 'inherit' })
 }
 
 // `codezera` is the product's own command, so it never collides with Orca's `orca` on PATH.
@@ -42,6 +77,7 @@ module.exports = {
     await base.afterPack(context)
     if (context.electronPlatformName === 'darwin') {
       writeMacCliShims(context)
+      signMacComputerUseHelperHardened(context)
     } else if (context.electronPlatformName === 'linux') {
       writeResourcesCliCopy(context, 'orca-ide', 'codezera')
     } else if (context.electronPlatformName === 'win32') {

@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- Why: Codezera's one-line reset hook would otherwise force splitting Orca's file. */
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
@@ -11,6 +12,7 @@ import { readMacosBundleId, resetMacosTccPermission } from '../../macos-permissi
 import { resolveMacOSComputerUseAppPath } from '../macos-native/macos-native-provider-paths'
 import { resolveComputerUseHelperUnavailableReason } from './macos-computer-use-permission-status'
 import { computerUsePermissionStatusGate } from './macos-computer-use-permission-status-gate'
+import { resetCodezeraScreenCaptureGrant } from '../../codezera/computer-use/codezera-screen-capture-reset'
 import type {
   ComputerUsePermissionId,
   ComputerUsePermissionResetResult,
@@ -293,6 +295,7 @@ async function resetComputerUsePermissionsAsync(): Promise<ComputerUsePermission
   try {
     await resetTccPermission('Accessibility', bundleId)
     await resetTccPermission('ScreenCapture', bundleId)
+    await resetCodezeraScreenCaptureGrant()
   } finally {
     // Even a partial reset may have revoked grants; never serve the pre-reset snapshot again.
     computerUsePermissionStatusGate.invalidate()
