@@ -865,6 +865,7 @@
         "enabledToggleLabel": "Activer ou désactiver les extensions du navigateur"
       },
       "passwords": {
+        "importFromBrowser": "Depuis un autre navigateur…",
         "searchKeywords": {
           "passwords": "mots de passe",
           "autofill": "remplissage automatique",
@@ -1378,6 +1379,10 @@
     },
     "notifications": {
       "perfNotices": {
+        "orcaChatHistory": {
+          "description": "Suggère de supprimer les chats Orca avec leur espace de travail lorsque l’historique des chats prend beaucoup de place.",
+          "label": "Historique de chat volumineux"
+        },
         "disk": {
           "label": "Disque presque plein",
           "description": "Suggérer de nettoyer les espaces de travail lorsque votre disque est presque plein."
@@ -1387,6 +1392,8 @@
           "description": "Suggérer l'Économiseur de mémoire lorsque de nombreux onglets de navigateur masqués restent chargés."
         },
         "search": {
+          "chat": "discussion",
+          "history": "historique",
           "disk": "disque",
           "warning": "avertissement",
           "tabs": "onglets",
@@ -5680,6 +5687,7 @@
             "8e9d603a09": "Détacher l'onglet"
           },
           "QuickLaunchButton": {
+            "hostChecking": "Vérification de cet hôte…",
             "348a04c1ad": "Paramètres de l'agent…",
             "ec2adf093e": "Lancer {{value0}} dans un nouveau terminal",
             "e518f544b1": "Aucun agent détecté",
@@ -11136,7 +11144,14 @@
             "54c541fc6e": "Comptes Codex",
             "4518496456": "Compte Codex actif",
             "be3a748ebb": "Comptes Claude",
-            "9b6ce52c36": "Utilisation MiniMax"
+            "9b6ce52c36": "Utilisation MiniMax",
+            "copilot": {
+              "description": "Crédits IA relevés à partir de votre session Copilot CLI sur cet ordinateur.",
+              "kw": {
+                "credits": "Crédits IA"
+              },
+              "title": "Utilisation de GitHub Copilot"
+            }
           }
         },
         "advanced": {
@@ -11420,7 +11435,11 @@
             "antigravityKeyword": "antigravity",
             "51b0ccd6a2": "google",
             "2804a920ad": "gemini",
-            "9660c5b2f1": "Afficher l'utilisation des tokens et des coûts de Gemini dans la barre d'état."
+            "9660c5b2f1": "Afficher l'utilisation des tokens et des coûts de Gemini dans la barre d'état.",
+            "copilot": {
+              "description": "Afficher les crédits IA de GitHub Copilot CLI dans la barre d’état.",
+              "title": "Utilisation de GitHub Copilot"
+            }
           }
         },
         "auto": {
@@ -13901,7 +13920,7 @@
           "rcLabel": "RC",
           "hourlyLabel": "Horaire",
           "adhocLabel": "Ponctuel",
-          "devChannelPlatforms": "macOS et Windows"
+          "devChannelPlatforms": "macOS, Windows et Linux"
         },
         "VoiceMicrophoneSetting": {
           "systemDefault": "Valeur par défaut du système",
@@ -14181,7 +14200,9 @@
           "signedOut": "Aucune session GitHub Copilot CLI trouvée sur cet ordinateur",
           "source": {
             "cliCache": "Cache de Copilot CLI"
-          }
+          },
+          "loading": "Chargement…",
+          "settingsLink": "Paramètres de Copilot"
         },
         "CursorAccountsSection": {
           "dashboardLink": "Tableau de bord Cursor",
@@ -24318,6 +24339,18 @@
         "availableEnvVars": "Variables d'environnement disponibles"
       },
       "RepositoryHooksSection": {
+        "approveOrcaYaml": "Approuver",
+        "approveOrcaYamlAria": "Approuver les scripts de orca.yaml",
+        "keywordApproval": "approbation",
+        "keywordApprove": "approuver",
+        "keywordRevoke": "révoquer",
+        "keywordTrust": "confiance",
+        "orcaYamlApprovalDescription": "Approuvez les scripts partagés du dépôt pour qu’ils puissent s’exécuter sans demander de confirmation.",
+        "orcaYamlApprovalTitle": "Scripts de orca.yaml",
+        "orcaYamlApproved": "Approuvé",
+        "orcaYamlNeedsApproval": "Approbation requise",
+        "revokeOrcaYamlApproval": "Révoquer",
+        "revokeOrcaYamlApprovalAria": "Révoquer l’approbation des scripts de orca.yaml",
         "folderRunPolicyDescription": "Comportement par défaut à la création d'un espace de travail.",
         "folderTitle": "Hooks des espaces de travail",
         "folderDescription": "Scripts exécutés dans ce dossier à la création ou à la suppression d'un espace de travail. Tous les espaces de travail partagent le dossier. Les scripts locaux sont stockés sur cette machine ; les scripts `orca.yaml` sont partagés avec votre équipe.",
@@ -24604,6 +24637,8 @@
       },
       "agents": {
         "deleteHistoryWithWorkspace": {
+          "orcaChatHistoryBadge": "Historique des chats : {{size}}",
+          "orcaChatHistoryTooltip": "Espace utilisé par Orca sur {{host}} pour son historique des chats, y compris ceux des espaces de travail que vous avez encore.",
           "updateFailed": "Impossible de mettre à jour le paramètre sur {{host}}.",
           "recommended": "Recommandé",
           "unsupported": "Mettez à jour Orca sur {{host}} pour y utiliser ce paramètre.",
@@ -25697,6 +25732,11 @@
     }
   },
   "sourceControl": {
+    "multiRepo": {
+      "otherReposUnreadable": "Impossible de lire les autres dépôts de ce dossier de tâches : {{reason}}",
+      "statusReadFailed": "Impossible de lire les dépôts de ce dossier de tâches. Les actions Commit et Push restent indisponibles jusqu’à ce que l’actualisation réussisse.",
+      "updateHost": "Mettez Orca à jour sur {{host}} et sur l’ordinateur par lequel vous accédez à cet hôte pour voir ici tous les dépôts de ce dossier de tâches."
+    },
     "sectionAgentStarted": "Démarré dans {{value0}}",
     "actionSaveFailed": "Impossible d’enregistrer cette action. Réessayez dans les paramètres.",
     "unlinkedPr": {
@@ -26562,6 +26602,9 @@
     "failed": "Échec de l'ouverture du fichier."
   },
   "terminal": {
+    "codexRestart": {
+      "sharedWindowsHistory": "Orca ne peut pas redémarrer Codex en toute sécurité sous Windows lorsque l’historique est partagé. Réessayez l’action « Redémarrer » ou ouvrez un nouveau volet Codex avec le compte sélectionné."
+    },
     "recentImages": {
       "pasted": "Image collée",
       "open": "Ouvrir l'aperçu",
@@ -27369,7 +27412,7 @@
       "updateServerUnreachable": "Impossible de joindre le serveur de mise à jour. Réessayez dans quelques minutes.",
       "daemonProtocolDowngrade": "Cette version peut utiliser un service de terminal plus ancien que cette copie d'Orca : l'installer ici risque d'interrompre vos terminaux et chats ouverts. Pour l'utiliser quand même, fermez vos terminaux et chats, quittez Orca, puis installez-la manuellement depuis la page des versions.",
       "profileStateRollbackRequired": "Cette version est antérieure au stockage des profils dans SQLite. Quittez Orca et exécutez « {{command}} » avec la CLI actuelle pour chaque profil avant de l'installer manuellement.",
-      "channelUnsupportedPlatform": "Les versions du canal « {{channel}} » sont uniquement disponibles pour macOS et Windows.",
+      "channelUnsupportedPlatform": "Les versions du canal « {{channel}} » sont uniquement disponibles pour macOS, Windows et Linux.",
       "unsignedDevChannel": "Les versions du canal « {{channel}} » ne sont pas signées. La version signée actuelle installe uniquement les mises à jour signées par l’éditeur d’Orca. Téléchargez le programme d’installation depuis la page des versions et exécutez-le une fois. Les mises à jour fonctionneront ensuite normalement, y compris pour revenir au canal stable.",
       "linuxPackageMissing": "Le package téléchargé n'est plus dans le cache des mises à jour. Téléchargez à nouveau la mise à jour ou récupérez-la sur la page officielle des versions.",
       "linuxPackageNotRegular": "Le package téléchargé n'est plus un fichier valide dans le cache des mises à jour. Téléchargez à nouveau la mise à jour ou récupérez-la sur la page officielle des versions.",
@@ -32660,6 +32703,11 @@
     "retry": "Réessayer"
   },
   "perfNotices": {
+    "orcaChatHistory": {
+      "description": "Vos chats enregistrés occupent {{size}}. Supprimez ceux des espaces de travail supprimés pour libérer de l’espace.",
+      "review": "Voir le réglage",
+      "title": "Libérer l’espace occupé par d’anciens chats"
+    },
     "hiddenTabs": {
       "title": "Économisez la mémoire des onglets inactifs",
       "description_one": "Vous avez {{count}} onglet que vous n'avez pas consulté depuis plus de {{hours}} heures. Activez l'Économiseur de mémoire pour libérer sa mémoire.",
