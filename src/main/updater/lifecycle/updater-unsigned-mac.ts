@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { armUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
+import type { QuitAndInstallAdmission } from '../../../shared/updater/update-status-types'
 import { UpdaterDownloadInstall } from './updater-download-install'
 import { releaseSessionsForInstaller } from './updater-installer-session-release'
 import type { UpdateInstallTrigger } from './updater-state'
@@ -60,34 +61,34 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
     }
   }
 
-  protected quitAndInstall(
+  protected override quitAndInstall(
     trigger: UpdateInstallTrigger = 'manual',
     isCurrentTeamRestart?: () => boolean
-  ): void {
+  ): QuitAndInstallAdmission {
     if (!isUnsignedMacApp()) {
-      super.quitAndInstall(trigger, isCurrentTeamRestart)
-      return
+      return super.quitAndInstall(trigger, isCurrentTeamRestart)
     }
-    void this.runUnsignedMacInstall(trigger, isCurrentTeamRestart)
-  }
-
-  private async runUnsignedMacInstall(
-    trigger: UpdateInstallTrigger,
-    isCurrentTeamRestart?: () => boolean
-  ): Promise<void> {
+    if (this.quitAndInstallInProgress) {
+      return { accepted: true, deferred: true }
+    }
     const staged = this.unsignedMacStaged
-    if (!staged || this.quitAndInstallInProgress) {
+    if (!staged) {
       this.sendToMainWindow('updater:quitAndInstallAborted')
-      return
+      return { accepted: false, reason: 'version-mismatch' }
     }
     if (isCurrentTeamRestart && !isCurrentTeamRestart()) {
       this.cancelAutomaticInstall(staged.version)
       this.sendToMainWindow('updater:quitAndInstallAborted')
-      return
+      return { accepted: false, reason: 'team-policy' }
     }
     if (!this.canProceedWithInstall(staged.version, trigger)) {
-      return
+      return { accepted: false, reason: 'team-policy' }
     }
+    void this.runUnsignedMacInstall(staged)
+    return { accepted: true }
+  }
+
+  private async runUnsignedMacInstall(staged: { version: string; appPath: string }): Promise<void> {
     const target = getRunningAppBundlePath()
     if (!(await canReplaceBundle(target))) {
       this.sendToMainWindow('updater:quitAndInstallAborted')

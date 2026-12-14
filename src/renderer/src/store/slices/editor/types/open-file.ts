@@ -101,6 +101,7 @@ export type OpenFile = {
     | 'check-details'
     | 'codezera-panel'
     | 'git-graph'
+    | 'pull-request'
 }
 
 export type MarkdownViewMode = 'source' | 'rich' | 'preview'

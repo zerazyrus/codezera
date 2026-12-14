@@ -22,6 +22,7 @@ import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { ImportFromOrcaNotice } from '@/codezera/orca-import/import-from-orca'
+import { isImeOwnedKeyboardEvent } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { useScrollEdgeFades } from '@/lib/list-interaction/use-scroll-edge-fades'
 import { AgentSurfaceStep } from './AgentSurfaceStep'
 import { AgentSurfaceTreatment } from './AgentSurfaceTreatment'
@@ -108,7 +109,12 @@ export default function OnboardingFlow({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || skipConfirmOpen || languagePickerOpen) {
+      if (
+        event.key !== 'Escape' ||
+        isImeOwnedKeyboardEvent(event) ||
+        skipConfirmOpen ||
+        languagePickerOpen
+      ) {
         return
       }
       event.preventDefault()

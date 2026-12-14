@@ -3,8 +3,10 @@ import { registerCoreHandlers } from '../../ipc/register-core-handlers/register-
 import { registerCodezeraHandlers } from '../../codezera/codezera-handlers'
 import { attachMainWindowServices } from '../../window/attach-main-window-services'
 import { initTccPromptNotice } from '../../macos-permissions/macos-tcc-prompt-notice'
-import { fenceMainProcessCloudOnQuit } from '../cloud-startup/main-process-connector-startup'
+import { fenceMainProcessCloudOnQuit } from '../cloud-startup/cloud-lifecycle'
 import { mainProcessState as state } from '../main-process-state'
+import { isFullTrustWindowSender, mainWindow } from '../../window/app-window-registry'
+import { sendToAllFullWindows } from '../../window/app-window-routing'
 import {
   emitPluginWorktreeLifecycle,
   handleCodexHomePtySpawned,
@@ -38,7 +40,7 @@ async function installMainWindowCoreServices(
     recordRendererReload: (ignoreCache: boolean) => void
   }
 ): Promise<void> {
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   const store = state.store
@@ -76,7 +78,6 @@ async function installMainWindowCoreServices(
     codexAccounts,
     claudeAccounts,
     rateLimits,
-    window.webContents.id,
     automations,
     {
       prepareForCodexLaunch: prepareCodexRuntimeHomeForLaunch,
@@ -151,7 +152,7 @@ async function installMainWindowCoreServices(
     prepareForClaudeLaunch: (target) => claudeRuntimeAuth.prepareForClaudeLaunch(target),
     resolveBaseEnvironment: () => resolveHostAgentBaseEnvironment(store.getSettings())
   })
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   automations.start()
@@ -173,7 +174,7 @@ async function installMainWindowCoreServices(
       awaitLocalPtyStartup: () => state.localPtyStartupReady,
       awaitLocalPtyProviderStartup: () => state.localPtyProviderStartupReady,
       onBeforeRendererReload: ({ ignoreCache, webContentsId }) => {
-        if (window.webContents.id === webContentsId) {
+        if (isFullTrustWindowSender({ id: webContentsId, isDestroyed: () => false })) {
           deps.markExpectedRendererReload(webContentsId)
         }
         deps.recordRendererReload(ignoreCache)
@@ -192,10 +193,12 @@ async function installMainWindowCoreServices(
       onWorktreeLifecycle: emitPluginWorktreeLifecycle
     }
   )
-  if (window.isDestroyed() || state.mainWindow !== window || state.isQuitting) {
+  if (window.isDestroyed() || mainWindow() !== window || state.isQuitting) {
     throw new Error('Main window closed while preparing services')
   }
   // Attach durable diagnostic pulls now, defer process launch past first paint.
   initTccPromptNotice(window, { deferWatchUntilReadyToShow: true })
-  rateLimits.attach(window)
+  rateLimits.attach(window, (rateLimitState) => {
+    sendToAllFullWindows('rateLimits:update', rateLimitState)
+  })
 }
