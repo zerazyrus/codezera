@@ -104,7 +104,6 @@ function postDelivered(
     title: shown.title,
     body: shown.body,
     who: null,
-    photo: null,
     target,
     ts: Date.now()
   })
