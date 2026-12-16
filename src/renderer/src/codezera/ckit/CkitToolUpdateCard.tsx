@@ -36,11 +36,12 @@ export function CkitToolUpdateCard(): React.JSX.Element | null {
 
   useEffect(() => {
     // ckit and omp live on this computer; paired web clients cannot run them.
-    if (isPairedWebClientWindow() || isWebClientLocation()) {
+    const ckit = window.api?.codezera?.ckit
+    if (isPairedWebClientWindow() || isWebClientLocation() || !ckit) {
       return
     }
     const check = (): void => {
-      void window.api.codezera.ckit.checkToolUpdates().then(
+      void ckit.checkToolUpdates().then(
         (found) => {
           const dismissed = new Set(readDismissed())
           setUpdates(found.filter((u) => !dismissed.has(releaseId(u))))
