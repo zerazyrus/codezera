@@ -4756,7 +4756,7 @@ const ORCA_PMS_MARKDOWN = [
   "",
   "```bash",
   "ORCA pms whoami",
-  "ORCA pms queue [--role all|processing|verification|reception|owner] [--status <s>] [--search <text>] [--user <userId>] [--page <n>]",
+  "ORCA pms queue [--role all|processing|verification|analysis|reception] [--status <s>] [--search <text>] [--user <userId>] [--page <n>]",
   "ORCA pms list [--kind ticket|task] [--status <s>] [--search <text>] [--owner <userId|all>] [--project <projectId>] [--offset <n>]",
   "ORCA pms ticket tasks <ticketId>",
   "ORCA pms users",

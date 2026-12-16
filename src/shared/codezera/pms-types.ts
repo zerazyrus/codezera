@@ -9,6 +9,16 @@ import type {
   PmsQueue,
   PmsQueueArgs
 } from './pms-dashboard-types'
+import type {
+  PmsDashboardSla,
+  PmsDashboardSlaDrill,
+  PmsDashboardSlaDrillArgs
+} from './pms-dashboard-sla-types'
+import type {
+  PmsDashboardKpi,
+  PmsDashboardKpiDrill,
+  PmsDashboardKpiDrillArgs
+} from './pms-dashboard-kpi-types'
 
 /** CloudGO PMS work item kinds: HelpDesk tickets and ProjectTask tasks. */
 export type PmsItemKind = 'ticket' | 'task'
@@ -307,6 +317,12 @@ export type PmsApi = {
   /** Ticket Dashboard "Báo cáo": new and completed tickets per period. */
   dashboardReport: (args: PmsDashboardReportArgs) => Promise<PmsDashboardReport>
   dashboardDrill: (args: PmsDashboardDrillArgs) => Promise<PmsDashboardDrill>
+  /** Report "SLA": completed tickets met or past their SLA in the picked period. */
+  dashboardSla: (args: PmsDashboardReportArgs) => Promise<PmsDashboardSla>
+  dashboardSlaDrill: (args: PmsDashboardSlaDrillArgs) => Promise<PmsDashboardSlaDrill>
+  /** Report "KPI CS": paid ticket turns per person in the picked period. */
+  dashboardKpi: (args: PmsDashboardReportArgs) => Promise<PmsDashboardKpi>
+  dashboardKpiDrill: (args: PmsDashboardKpiDrillArgs) => Promise<PmsDashboardKpiDrill>
   getItem: (args: { kind: PmsItemKind; id: string }) => Promise<PmsItemDetail>
   /** Every status of the kind, for list filters and badges. */
   statusOptions: (kind: PmsItemKind) => Promise<PmsStatusOption[]>

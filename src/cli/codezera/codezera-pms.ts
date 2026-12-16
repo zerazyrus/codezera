@@ -3,7 +3,10 @@ import type {
   PmsListResult,
   PmsTimesheetSaveResult
 } from '../../shared/codezera/pms-types'
-import type { PmsQueue } from '../../shared/codezera/pms-dashboard-types'
+import {
+  PMS_DASHBOARD_DEFAULT_PAGE_SIZE,
+  type PmsQueue
+} from '../../shared/codezera/pms-dashboard-types'
 import type { CommandHandler } from '../dispatch/dispatch'
 import {
   getOptionalNonNegativeIntegerFlag,
@@ -114,19 +117,22 @@ export const CODEZERA_PMS_HANDLERS: Record<string, CommandHandler> = {
   },
   'pms queue': async (context) => {
     const user = getOptionalStringFlag(context.flags, 'user')
+    const role = getOptionalStringFlag(context.flags, 'role') ?? 'all'
     const response = await call<PmsQueue>(context, 'queue', {
       filters: {
-        role: getOptionalStringFlag(context.flags, 'role') ?? 'all',
+        roles: role === 'all' ? [] : [role],
         ...(user ? { user } : {}),
-        company: '',
-        projectType: '',
-        project: ''
+        companies: [],
+        projectTypes: [],
+        projects: [],
+        departments: []
       },
       layout: 'list',
       keyword: getOptionalStringFlag(context.flags, 'search') ?? '',
       status: getOptionalStringFlag(context.flags, 'status') ?? '',
       page: getOptionalPositiveIntegerFlag(context.flags, 'page') ?? 1,
-      quadrantPages: {}
+      quadrantPages: {},
+      pageSize: PMS_DASHBOARD_DEFAULT_PAGE_SIZE
     })
     printResult(response, context.json, formatQueue)
   },

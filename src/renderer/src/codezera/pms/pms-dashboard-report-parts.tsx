@@ -14,18 +14,10 @@ import type {
   PmsDashboardFilters,
   PmsDashboardPeriod,
   PmsDashboardReportGroup,
-  PmsDashboardReportRow
+  PmsTicketType
 } from '../../../../shared/codezera/pms-dashboard-types'
 
 export type DrillQuery = Omit<PmsDashboardDrillArgs, 'filters' | 'page'> & { title: string }
-
-export type ReportTitles = {
-  created: string
-  completed: string
-  open: string
-  overdue: string
-  done: string
-}
 
 /** 2026-Q4 → Q4/26, 2026-10 → 10/26, 2026-W42 → W42/26, 2026 → 2026. */
 export function bucketLabel(bucket: string): string {
@@ -47,11 +39,27 @@ export function periodLabel(period: PmsDashboardPeriod): string {
 }
 
 export function groupLabel(group: PmsDashboardReportGroup): string {
-  return group === 'person'
-    ? translate('codezera.pms.dashboard.byEmployee', 'Employee')
-    : group === 'project'
-      ? translate('codezera.pms.dashboard.byProject', 'Project')
-      : translate('codezera.pms.dashboard.byCategory', 'Category')
+  switch (group) {
+    case 'project':
+      return translate('codezera.pms.dashboard.byProject', 'Project')
+    case 'category':
+      return translate('codezera.pms.dashboard.byCategory', 'Category')
+    case 'type':
+      return translate('codezera.pms.dashboard.byType', 'Ticket type')
+  }
+}
+
+export function typeLabel(type: PmsTicketType): string {
+  switch (type) {
+    case 'bug':
+      return translate('codezera.pms.dashboard.typeBug', 'Bug')
+    case 'support':
+      return translate('codezera.pms.dashboard.typeSupport', 'Support')
+    case 'request':
+      return translate('codezera.pms.dashboard.typeRequest', 'Change request')
+    case 'other':
+      return translate('codezera.pms.dashboard.typeOther', 'Other')
+  }
 }
 
 export function Change({ now, before }: { now: number; before: number }): React.JSX.Element | null {
@@ -95,163 +103,6 @@ export function Card({
       </div>
       <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{note}</div>
     </button>
-  )
-}
-
-function Num({
-  value,
-  onClick,
-  className
-}: {
-  value: number
-  onClick: () => void
-  className?: string
-}): React.JSX.Element {
-  return value === 0 ? (
-    <span className="text-muted-foreground/50">0</span>
-  ) : (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn('tabular-nums underline-offset-2 hover:underline', className)}
-    >
-      {value}
-    </button>
-  )
-}
-
-/** Created/completed per employee, project or category in the picked period; every count drills down. */
-export function ReportTable({
-  group,
-  rows,
-  rowLabel,
-  open,
-  titles
-}: {
-  group: PmsDashboardReportGroup
-  rows: PmsDashboardReportRow[]
-  rowLabel: (row: PmsDashboardReportRow) => string
-  open: (
-    source: DrillQuery['source'],
-    state: DrillQuery['state'],
-    title: string,
-    row?: PmsDashboardReportRow
-  ) => void
-  titles: ReportTitles
-}): React.JSX.Element {
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs">
-        <thead className="text-muted-foreground">
-          <tr className="border-b border-border/50">
-            <th className="px-3 py-2 text-left font-medium" rowSpan={2}>
-              {groupLabel(group)}
-            </th>
-            <th className="border-l border-border/50 px-3 pt-2 font-medium" colSpan={5}>
-              {translate('codezera.pms.dashReport.createdInPeriod', 'Created in the period')}
-            </th>
-            <th className="border-l border-border/50 px-3 pt-2 font-medium" colSpan={2}>
-              {translate('codezera.pms.dashReport.completedInPeriod', 'Completed in the period')}
-            </th>
-            <th className="border-l border-border/50 px-3 py-2 font-medium" rowSpan={2}>
-              {translate('codezera.pms.dashReport.backlog', 'Backlog change')}
-            </th>
-          </tr>
-          <tr className="border-b border-border/50 [&>th]:px-3 [&>th]:py-1.5 [&>th]:text-right [&>th]:font-normal">
-            <th className="border-l border-border/50">
-              {translate('codezera.pms.dashReport.total', 'Total')}
-            </th>
-            <th>{titles.done}</th>
-            <th>{translate('codezera.pms.dashReport.stillOpen', 'Open')}</th>
-            <th>{titles.overdue}</th>
-            <th>{translate('codezera.pms.dashReport.doneRate', 'Done rate')}</th>
-            <th className="border-l border-border/50">
-              {translate('codezera.pms.dashReport.tickets', 'Tickets')}
-            </th>
-            <th>{translate('codezera.pms.dashReport.vsBefore', '± before')}</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/50">
-          {rows.map((row) => {
-            const rate = row.created ? Math.round((row.done / row.created) * 100) : 0
-            const delta = row.completed - row.previousCompleted
-            const backlog = row.created - row.completed
-            return (
-              <tr key={row.key} className="[&>td]:px-3 [&>td]:py-2 [&>td]:text-right">
-                <td className="max-w-64 truncate !text-left">{rowLabel(row)}</td>
-                <td className="border-l border-border/50">
-                  <Num
-                    value={row.created}
-                    onClick={() => open('created', '', titles.created, row)}
-                  />
-                </td>
-                <td>
-                  <Num value={row.done} onClick={() => open('created', 'done', titles.done, row)} />
-                </td>
-                <td>
-                  <Num
-                    value={row.open}
-                    className="text-status-warning-text"
-                    onClick={() => open('created', 'open', titles.open, row)}
-                  />
-                </td>
-                <td>
-                  <Num
-                    value={row.overdue}
-                    className="text-destructive"
-                    onClick={() => open('created', 'overdue', titles.overdue, row)}
-                  />
-                </td>
-                <td>
-                  <div className="flex items-center justify-end gap-2">
-                    <div className="h-1.5 w-16 rounded-full bg-muted/60">
-                      <div
-                        className="h-1.5 rounded-full bg-callout-note"
-                        style={{ width: `${rate}%` }}
-                      />
-                    </div>
-                    <span className="w-8 tabular-nums">{rate}%</span>
-                  </div>
-                </td>
-                <td className="border-l border-border/50">
-                  <Num
-                    value={row.completed}
-                    className="font-medium text-callout-note"
-                    onClick={() => open('completed', '', titles.completed, row)}
-                  />
-                </td>
-                <td
-                  className={cn(
-                    'tabular-nums',
-                    delta > 0 ? 'text-status-success' : delta < 0 && 'text-destructive'
-                  )}
-                >
-                  {delta > 0 ? `+${delta}` : delta}
-                </td>
-                <td
-                  className={cn(
-                    'border-l border-border/50 tabular-nums',
-                    backlog > 0 ? 'text-destructive' : backlog < 0 && 'text-status-success'
-                  )}
-                  title={translate(
-                    'codezera.pms.dashReport.backlogHint',
-                    '{{created}} created, {{completed}} completed',
-                    row
-                  )}
-                >
-                  {backlog > 0 ? `+${backlog}` : backlog}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-      {rows.length === 0 ? (
-        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-          {translate('codezera.pms.empty', 'Nothing here.')}
-        </p>
-      ) : null}
-    </div>
   )
 }
 

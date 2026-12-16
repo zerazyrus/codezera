@@ -174,6 +174,58 @@ export function DueText({
   )
 }
 
+/** SLA working minutes as PMS writes them: 3g20, 45p. */
+export function slaDurationText(minutes: number): string {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return hours
+    ? `${hours}${translate('codezera.pms.sla.hourShort', 'h')}${rest ? String(rest).padStart(2, '0') : ''}`
+    : `${rest}${translate('codezera.pms.sla.minuteShort', 'm')}`
+}
+
+/** SLA time left or past with a used-share bar; nothing without an SLA category. */
+export function SlaTag({
+  row,
+  className
+}: {
+  row: PmsQueueRow
+  className?: string
+}): React.JSX.Element | null {
+  if (row.slaTotal <= 0) {
+    return null
+  }
+  const used = Math.round(((row.slaTotal - row.slaLeft) / row.slaTotal) * 100)
+  const tone = row.slaOver
+    ? 'text-destructive'
+    : row.slaSoon
+      ? 'text-amber-700 dark:text-amber-300'
+      : 'text-muted-foreground'
+  const fill = row.slaOver ? 'bg-destructive' : row.slaSoon ? 'bg-amber-500' : 'bg-primary'
+  const duration = slaDurationText(Math.abs(row.slaLeft))
+  return (
+    <span
+      className={cn('inline-flex items-center gap-1 tabular-nums', tone, className)}
+      title={translate('codezera.pms.sla.tip', 'Used {{pct}}% of {{total}} SLA time', {
+        pct: used,
+        total: slaDurationText(row.slaTotal)
+      })}
+    >
+      <b className="font-semibold">SLA</b>
+      <span>
+        {row.slaLeft < 0
+          ? translate('codezera.pms.sla.past', '{{duration}} over', { duration })
+          : translate('codezera.pms.sla.left', '{{duration}} left', { duration })}
+      </span>
+      <span className="h-1 w-8 overflow-hidden rounded-full bg-muted">
+        <span
+          className={cn('block h-full', fill)}
+          style={{ width: `${Math.min(Math.max(used, 0), 100)}%` }}
+        />
+      </span>
+    </span>
+  )
+}
+
 export function IdleText({
   row,
   className

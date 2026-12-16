@@ -31,7 +31,7 @@ export const CODEZERA_PMS_COMMAND_SPECS: CommandSpec[] = [
     path: ['pms', 'queue'],
     summary: 'List open tickets as the PMS Ticket Dashboard ranks them',
     usage:
-      'codezera pms queue [--role all|processing|verification|reception|owner] [--status <s>] [--search <text>] [--user <userId>] [--page <n>] [--json]',
+      'codezera pms queue [--role all|processing|verification|analysis|reception] [--status <s>] [--search <text>] [--user <userId>] [--page <n>] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'role', 'status', 'search', 'user', 'page']
   },
   {

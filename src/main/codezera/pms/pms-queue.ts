@@ -1,9 +1,12 @@
 import { z } from 'zod'
 import type { PmsStatusOption, PmsUser } from '../../../shared/codezera/pms-types'
-import type {
-  PmsQueue,
-  PmsQueueBucket,
-  PmsQueueRow
+import {
+  PMS_DASHBOARD_DEFAULT_PAGE_SIZE,
+  PMS_DASHBOARD_METRICS,
+  PMS_DASHBOARD_PAGE_SIZES,
+  type PmsQueue,
+  type PmsQueueBucket,
+  type PmsQueueRow
 } from '../../../shared/codezera/pms-dashboard-types'
 import { DashboardFiltersSchema, dashboardAction, dashboardScope } from './pms-dashboard-scope'
 import { pmsField, type PmsRecord } from './pms-records'
@@ -19,12 +22,25 @@ const QueueArgsSchema = z.object({
   quadrantPages: z.partialRecord(
     z.enum(['do_now', 'plan', 'delegate', 'limit']),
     z.number().int().min(1)
-  )
+  ),
+  pageSize: z
+    .number()
+    .refine((size) => PMS_DASHBOARD_PAGE_SIZES.some((allowed) => allowed === size)),
+  drill: z
+    .discriminatedUnion('type', [
+      z.object({ type: z.literal('k'), value: z.enum(PMS_DASHBOARD_METRICS) }),
+      z.object({
+        type: z.literal('g'),
+        kind: z.enum(['user', 'project']),
+        value: z.string().max(300),
+        metric: z.union([z.enum(PMS_DASHBOARD_METRICS), z.literal('')]),
+        project: z.string().max(300).optional(),
+        exclude: z.array(z.string().max(300)).max(50).optional()
+      })
+    ])
+    .optional()
 })
 
-// Dashboard page sizes (HelpDesk_TicketDashboardDetail_Model).
-const DASHBOARD_PAGE_SIZE = 20
-const DASHBOARD_QUADRANT_PAGE_SIZE = 5
 const QUADRANTS = ['do_now', 'plan', 'delegate', 'limit']
 
 function personName(people: PmsRecord, id: string): string {
@@ -51,7 +67,11 @@ function queueRow(row: PmsRecord, people: PmsRecord): PmsQueueRow {
     project: pmsField(row, 'project'),
     important: pmsField(row, 'importance_level') === 'important',
     receptionName: personName(people, pmsField(row, 'reception_user_id')),
-    processingName: personName(people, pmsField(row, 'processing_user_id'))
+    processingName: personName(people, pmsField(row, 'processing_user_id')),
+    slaTotal: Number(row.sla_total) || 0,
+    slaLeft: Number(row.sla_left) || 0,
+    slaSoon: row.sla_soon === true,
+    slaOver: row.sla_over === true
   }
 }
 
@@ -76,12 +96,15 @@ export async function pmsQueue(input: unknown): Promise<PmsQueue> {
       keyword: args.keyword,
       status: args.status,
       page: args.page,
-      quadrant_pages: args.quadrantPages
+      quadrant_pages: args.quadrantPages,
+      page_size: args.pageSize,
+      ...(args.drill ? { drill: args.drill } : {})
     }
   })
   const detail = (result.detail ?? {}) as PmsRecord
   const people = (detail.people ?? {}) as PmsRecord
   const total = Number(detail.total) || 0
+  const pageSize = Number(detail.page_size) || PMS_DASHBOARD_DEFAULT_PAGE_SIZE
   const quadrants = (detail.quadrants ?? {}) as Record<string, PmsRecord>
   const buckets =
     args.layout === 'eisenhower'
@@ -98,8 +121,8 @@ export async function pmsQueue(input: unknown): Promise<PmsQueue> {
     total,
     buckets,
     page: Number(detail.page) || 1,
-    pageCount: Math.max(1, Math.ceil(total / DASHBOARD_PAGE_SIZE)),
-    pageSize: args.layout === 'eisenhower' ? DASHBOARD_QUADRANT_PAGE_SIZE : DASHBOARD_PAGE_SIZE
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
+    pageSize
   }
 }
 

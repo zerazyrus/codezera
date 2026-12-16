@@ -5,18 +5,23 @@ import { Input } from '@/components/ui/input'
 import { PmsPicker, pmsStatusPicks } from './pms-picker'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import type { PmsItem } from '../../../../shared/codezera/pms-types'
-import type {
-  PmsDashboardFilters,
-  PmsDashboardScope,
-  PmsQuadrant,
-  PmsQueue,
-  PmsQueueLayout
+import {
+  PMS_DASHBOARD_DEFAULT_PAGE_SIZE,
+  PMS_DASHBOARD_PAGE_SIZES,
+  type PmsDashboardFilters,
+  type PmsDashboardOverviewDrill,
+  type PmsDashboardScope,
+  type PmsQuadrant,
+  type PmsQueue,
+  type PmsQueueLayout
 } from '../../../../shared/codezera/pms-dashboard-types'
-import { pmsErrorText, usePmsStore } from './pms-store'
+import { pmsErrorText, storedChoice, usePmsStore } from './pms-store'
 import { toItem } from './pms-queue-row-parts'
 import { ListRow, ListHeader, Pager, Quadrant, ProjectGroup } from './pms-queue-sections'
 
 const LAYOUT_KEY = 'codezera.pms.queueLayout'
+const PAGE_SIZE_KEY = 'codezera.pms.queuePageSize'
+const PAGE_SIZE_CHOICES = PMS_DASHBOARD_PAGE_SIZES.map(String)
 const ALL_STATUSES = '__all__'
 
 /** "Chi tiết" of the Ticket Dashboard: the open tickets under the filters, ranked as PMS ranks them. */
@@ -24,19 +29,26 @@ export function PmsQueueView({
   filters,
   onScope,
   onOpen,
-  reloadKey
+  reloadKey,
+  drill
 }: {
   filters: PmsDashboardFilters
   onScope: (scope: PmsDashboardScope) => void
   onOpen: (item: PmsItem) => void
   reloadKey: number
+  /** Only the tickets behind one overview count, as a plain list. */
+  drill?: PmsDashboardOverviewDrill
 }): React.JSX.Element {
   const status = usePmsStore((s) => s.status)
   const options = usePmsStore((s) => s.statusOptions.ticket)
   const loadStatusOptions = usePmsStore((s) => s.loadStatusOptions)
   const baseUrl = status?.state === 'connected' ? status.baseUrl : ''
-  const [layout, setLayout] = useState<PmsQueueLayout>(
+  const [storedLayout, setLayout] = useState<PmsQueueLayout>(
     () => (localStorage.getItem(LAYOUT_KEY) as PmsQueueLayout | null) ?? 'eisenhower'
+  )
+  const layout = drill ? 'list' : storedLayout
+  const [pageSize, setPageSize] = useState(() =>
+    Number(storedChoice(PAGE_SIZE_KEY, PAGE_SIZE_CHOICES, String(PMS_DASHBOARD_DEFAULT_PAGE_SIZE)))
   )
   const [statusFilter, setStatusFilter] = useState(ALL_STATUSES)
   const [search, setSearch] = useState('')
@@ -61,7 +73,7 @@ export function PmsQueueView({
   useEffect(() => {
     setPage(1)
     setQuadrantPages({})
-  }, [filters, layout, statusFilter, keyword])
+  }, [filters, layout, statusFilter, keyword, pageSize, drill])
 
   useEffect(() => {
     const request = ++latestRequest.current
@@ -74,7 +86,9 @@ export function PmsQueueView({
         keyword,
         status: statusFilter === ALL_STATUSES ? '' : statusFilter,
         page,
-        quadrantPages
+        quadrantPages,
+        pageSize,
+        ...(drill ? { drill } : {})
       })
       .then((next) => {
         if (request === latestRequest.current) {
@@ -84,7 +98,18 @@ export function PmsQueueView({
       })
       .catch((err: unknown) => request === latestRequest.current && setError(pmsErrorText(err)))
       .finally(() => request === latestRequest.current && setLoading(false))
-  }, [filters, layout, statusFilter, keyword, page, quadrantPages, reloadKey, onScope])
+  }, [
+    filters,
+    layout,
+    statusFilter,
+    keyword,
+    page,
+    quadrantPages,
+    pageSize,
+    drill,
+    reloadKey,
+    onScope
+  ])
 
   // The previous layout's buckets render wrongly in the new one until its data arrives.
   const shown = queue?.layout === layout ? queue : null
@@ -110,33 +135,50 @@ export function PmsQueueView({
           ]}
           className="w-44 shrink-0 text-xs"
         />
-        <ToggleGroup
-          type="single"
-          value={layout}
-          onValueChange={(value) => {
-            if (value === 'list' || value === 'project' || value === 'eisenhower') {
-              localStorage.setItem(LAYOUT_KEY, value)
-              setLayout(value)
-            }
+        <PmsPicker
+          value={String(pageSize)}
+          onChange={(value) => {
+            localStorage.setItem(PAGE_SIZE_KEY, value)
+            setPageSize(Number(value))
           }}
-          aria-label={translate('codezera.pms.layout.label', 'Queue layout')}
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-        >
-          <ToggleGroupItem value="list">
-            <List />
-            {translate('codezera.pms.layout.list', 'List')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="project">
-            <FolderKanban />
-            {translate('codezera.pms.layout.project', 'By project')}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="eisenhower">
-            <Grid2x2 />
-            {translate('codezera.pms.layout.eisenhower', 'Eisenhower')}
-          </ToggleGroupItem>
-        </ToggleGroup>
+          options={PAGE_SIZE_CHOICES.map((size) => ({
+            value: size,
+            label: translate('codezera.pms.dashboard.perPage', '{{count}} / page', {
+              count: Number(size)
+            })
+          }))}
+          ariaLabel={translate('codezera.pms.dashboard.rowsPerPage', 'Rows per page')}
+          className="w-28 shrink-0 text-xs"
+        />
+        {drill ? null : (
+          <ToggleGroup
+            type="single"
+            value={layout}
+            onValueChange={(value) => {
+              if (value === 'list' || value === 'project' || value === 'eisenhower') {
+                localStorage.setItem(LAYOUT_KEY, value)
+                setLayout(value)
+              }
+            }}
+            aria-label={translate('codezera.pms.layout.label', 'Queue layout')}
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+          >
+            <ToggleGroupItem value="list">
+              <List />
+              {translate('codezera.pms.layout.list', 'List')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="project">
+              <FolderKanban />
+              {translate('codezera.pms.layout.project', 'By project')}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="eisenhower">
+              <Grid2x2 />
+              {translate('codezera.pms.layout.eisenhower', 'Eisenhower')}
+            </ToggleGroupItem>
+          </ToggleGroup>
+        )}
       </div>
       <div className="scrollbar-sleek @container min-h-0 flex-1 overflow-y-auto">
         {shown?.layout === 'eisenhower' ? (

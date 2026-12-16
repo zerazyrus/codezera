@@ -1,28 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/class-names'
 import { translate } from './pms-i18n'
 import { pmsProjectLabel } from './pms-queue-row-parts'
-import { PmsStatusLabel } from './pms-status-label'
-import { pmsErrorText, usePmsStore } from './pms-store'
+import { PmsQueueView } from './pms-queue-view'
+import { pmsErrorText } from './pms-store'
 import type { PmsItem } from '../../../../shared/codezera/pms-types'
-import type {
-  PmsDashboardCounts,
-  PmsDashboardFilters,
-  PmsDashboardMetric,
-  PmsDashboardOverview,
-  PmsDashboardScope
+import {
+  PMS_DASHBOARD_METRICS,
+  type PmsDashboardCounts,
+  type PmsDashboardFilters,
+  type PmsDashboardMetric,
+  type PmsDashboardOverview,
+  type PmsDashboardOverviewDrill,
+  type PmsDashboardScope
 } from '../../../../shared/codezera/pms-dashboard-types'
 
-const METRICS: PmsDashboardMetric[] = [
-  'all',
-  'late',
-  'soon',
-  'stale',
-  'missing',
-  'waitcus',
-  'parked'
-]
+// Project chips shown per employee before the rest fold into "+n".
+const SHOWN_CHIPS = 3
 
 function metricLabel(metric: PmsDashboardMetric): string {
   switch (metric) {
@@ -30,6 +26,10 @@ function metricLabel(metric: PmsDashboardMetric): string {
       return translate('codezera.pms.metric.late', 'Overdue')
     case 'soon':
       return translate('codezera.pms.metric.soon', 'Due soon')
+    case 'sla_over':
+      return translate('codezera.pms.metric.slaOver', 'Past SLA')
+    case 'sla_soon':
+      return translate('codezera.pms.metric.slaSoon', 'Near SLA')
     case 'stale':
       return translate('codezera.pms.metric.stale', 'Idle too long')
     case 'missing':
@@ -45,18 +45,97 @@ function metricLabel(metric: PmsDashboardMetric): string {
 
 const METRIC_TONE: Partial<Record<PmsDashboardMetric, string>> = {
   late: 'text-destructive',
+  sla_over: 'text-destructive',
   soon: 'text-status-warning-text',
+  sla_soon: 'text-status-warning-text',
   stale: 'text-status-warning-text'
+}
+
+type Drill = { drill: PmsDashboardOverviewDrill; title: string }
+type GroupRow = {
+  key: string
+  label: string
+  counts: PmsDashboardCounts
+  chips?: { project: string; count: number }[]
+}
+
+function ProjectChips({
+  row,
+  onDrill
+}: {
+  row: GroupRow
+  onDrill: (drill: Drill) => void
+}): React.JSX.Element {
+  const chips = row.chips ?? []
+  const rest = chips.slice(SHOWN_CHIPS)
+  const chip =
+    'shrink-0 rounded-md border border-border/50 px-1.5 py-0.5 text-2xs hover:bg-accent max-w-40 truncate'
+  const restLabel = `+${rest.length}`
+  return (
+    <span className="flex min-w-0 flex-wrap gap-1">
+      {chips.slice(0, SHOWN_CHIPS).map((entry) => (
+        <button
+          key={entry.project}
+          type="button"
+          className={chip}
+          title={pmsProjectLabel(entry.project)}
+          onClick={(event) => {
+            event.stopPropagation()
+            onDrill({
+              drill: {
+                type: 'g',
+                kind: 'user',
+                value: row.key,
+                metric: '',
+                project: entry.project
+              },
+              title: `${row.label}, ${pmsProjectLabel(entry.project)}`
+            })
+          }}
+        >
+          {pmsProjectLabel(entry.project)} <span className="tabular-nums">{entry.count}</span>
+        </button>
+      ))}
+      {rest.length > 0 ? (
+        <button
+          type="button"
+          className={chip}
+          title={rest
+            .map((entry) => `${pmsProjectLabel(entry.project)} (${entry.count})`)
+            .join('\n')}
+          onClick={(event) => {
+            event.stopPropagation()
+            onDrill({
+              drill: {
+                type: 'g',
+                kind: 'user',
+                value: row.key,
+                metric: '',
+                exclude: chips.slice(0, SHOWN_CHIPS).map((entry) => entry.project)
+              },
+              title: `${row.label}, ${restLabel}`
+            })
+          }}
+        >
+          {restLabel}
+        </button>
+      ) : null}
+    </span>
+  )
 }
 
 function GroupTable({
   title,
+  kind,
   rows,
-  onPick
+  onPick,
+  onDrill
 }: {
   title: string
-  rows: { key: string; label: string; counts: PmsDashboardCounts }[]
+  kind: 'user' | 'project'
+  rows: GroupRow[]
   onPick: (key: string) => void
+  onDrill: (drill: Drill) => void
 }): React.JSX.Element | null {
   if (rows.length === 0) {
     return null
@@ -68,7 +147,12 @@ function GroupTable({
           <thead className="text-muted-foreground">
             <tr className="border-b border-border/50">
               <th className="px-3 py-2 text-left font-medium">{title}</th>
-              {METRICS.map((metric) => (
+              {kind === 'user' ? (
+                <th className="px-3 py-2 text-left font-medium">
+                  {translate('codezera.pms.dashboard.byProject', 'Project')}
+                </th>
+              ) : null}
+              {PMS_DASHBOARD_METRICS.map((metric) => (
                 <th key={metric} className="px-3 py-2 text-right font-medium whitespace-nowrap">
                   {metricLabel(metric)}
                 </th>
@@ -77,23 +161,45 @@ function GroupTable({
           </thead>
           <tbody className="divide-y divide-border/50">
             {rows.map((row) => (
-              <tr
-                key={row.key}
-                className="cursor-pointer hover:bg-muted/40"
-                onClick={() => onPick(row.key)}
-              >
-                <td className="max-w-80 truncate px-3 py-2">{row.label}</td>
-                {METRICS.map((metric) => (
-                  <td
-                    key={metric}
-                    className={cn(
-                      'px-3 py-2 text-right tabular-nums',
-                      row.counts[metric] === 0
-                        ? 'text-muted-foreground/50'
-                        : (METRIC_TONE[metric] ?? '')
-                    )}
+              <tr key={row.key} className="hover:bg-muted/40">
+                <td className="max-w-64 truncate px-3 py-2">
+                  <button
+                    type="button"
+                    className="max-w-full truncate text-left hover:underline"
+                    title={translate('codezera.pms.dashboard.filterTo', 'Show only {{label}}', {
+                      label: row.label
+                    })}
+                    onClick={() => onPick(row.key)}
                   >
-                    {row.counts[metric]}
+                    {row.label}
+                  </button>
+                </td>
+                {kind === 'user' ? (
+                  <td className="px-3 py-2">
+                    <ProjectChips row={row} onDrill={onDrill} />
+                  </td>
+                ) : null}
+                {PMS_DASHBOARD_METRICS.map((metric) => (
+                  <td key={metric} className="px-1 py-1 text-right tabular-nums">
+                    {row.counts[metric] === 0 ? (
+                      <span className="px-2 text-muted-foreground/50">0</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={cn(
+                          'rounded px-2 py-1 tabular-nums hover:bg-accent',
+                          METRIC_TONE[metric]
+                        )}
+                        onClick={() =>
+                          onDrill({
+                            drill: { type: 'g', kind, value: row.key, metric },
+                            title: `${row.label}, ${metricLabel(metric)}`
+                          })
+                        }
+                      >
+                        {row.counts[metric]}
+                      </button>
+                    )}
                   </td>
                 ))}
               </tr>
@@ -105,10 +211,11 @@ function GroupTable({
   )
 }
 
-/** "Tổng quan" of the Ticket Dashboard: open-ticket KPIs, status pipeline, categories and groups. */
+/** "Tổng quan" of the Ticket Dashboard: open-ticket KPIs and the employee and project tables; counts open their tickets. */
 export function PmsDashboardOverviewView({
   filters,
   onScope,
+  onOpen,
   reloadKey,
   onPickProject,
   onPickUser
@@ -120,16 +227,11 @@ export function PmsDashboardOverviewView({
   onPickProject: (project: string) => void
   onPickUser: (userId: string) => void
 }): React.JSX.Element {
-  const statusOptions = usePmsStore((s) => s.statusOptions.ticket)
-  const loadStatusOptions = usePmsStore((s) => s.loadStatusOptions)
   const [data, setData] = useState<PmsDashboardOverview | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [drill, setDrill] = useState<Drill | null>(null)
   const latestRequest = useRef(0)
-
-  useEffect(() => {
-    void loadStatusOptions('ticket').catch(() => undefined)
-  }, [loadStatusOptions])
 
   useEffect(() => {
     const request = ++latestRequest.current
@@ -147,9 +249,6 @@ export function PmsDashboardOverviewView({
       .finally(() => request === latestRequest.current && setLoading(false))
   }, [filters, reloadKey, onScope])
 
-  const laneMax = Math.max(1, ...(data?.pipeline.map((lane) => lane.count) ?? []))
-  const categoryMax = Math.max(1, ...(data?.categories.map((entry) => entry.count) ?? []))
-
   return (
     <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
       {error ? <p className="px-4 py-3 text-xs break-words text-destructive">{error}</p> : null}
@@ -160,9 +259,17 @@ export function PmsDashboardOverviewView({
       ) : null}
       {data ? (
         <div className={cn('flex flex-col gap-4 p-4', loading && 'opacity-60')}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-            {METRICS.map((metric) => (
-              <div key={metric} className="rounded-lg border border-border/50 px-3 py-2.5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-9">
+            {PMS_DASHBOARD_METRICS.map((metric) => (
+              <button
+                key={metric}
+                type="button"
+                disabled={data.kpis[metric] === 0}
+                onClick={() =>
+                  setDrill({ drill: { type: 'k', value: metric }, title: metricLabel(metric) })
+                }
+                className="rounded-lg border border-border/50 px-3 py-2.5 text-left transition enabled:hover:bg-accent disabled:cursor-default"
+              >
                 <div className="truncate text-xs text-muted-foreground">{metricLabel(metric)}</div>
                 <div
                   className={cn(
@@ -172,85 +279,44 @@ export function PmsDashboardOverviewView({
                 >
                   {data.kpis[metric]}
                 </div>
-              </div>
+              </button>
             ))}
-          </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <section className="rounded-lg border border-border/50 p-3">
-              <h3 className="mb-2 text-xs font-medium">
-                {translate('codezera.pms.dashboard.pipeline', 'By status')}
-              </h3>
-              <div className="flex flex-col gap-1.5">
-                {data.pipeline.map((lane) => (
-                  <div key={lane.status} className="flex items-center gap-2 text-xs">
-                    <PmsStatusLabel
-                      status={lane.status}
-                      options={statusOptions}
-                      className="w-40 shrink-0 truncate"
-                    />
-                    <div className="h-2 min-w-0 flex-1 rounded-full bg-muted/60">
-                      <div
-                        className="h-2 rounded-full bg-foreground/60"
-                        style={{ width: `${(lane.count / laneMax) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-8 text-right tabular-nums">{lane.count}</span>
-                    <span
-                      className="w-28 text-right text-muted-foreground tabular-nums"
-                      title={translate(
-                        'codezera.pms.dashboard.medianHint',
-                        'Median working days since the last update; idle tickets'
-                      )}
-                    >
-                      {lane.count > 0
-                        ? translate('codezera.pms.dashboard.median', '~{{days}}d', {
-                            days: lane.medianDays
-                          })
-                        : ''}
-                      {lane.stale > 0 ? (
-                        <span className="ml-1.5 text-destructive">
-                          {translate('codezera.pms.dashboard.staleCount', '{{count}} idle', {
-                            count: lane.stale
-                          })}
-                        </span>
-                      ) : null}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </section>
-            <section className="rounded-lg border border-border/50 p-3">
-              <h3 className="mb-2 text-xs font-medium">
-                {translate('codezera.pms.dashboard.categories', 'By category')}
-              </h3>
-              <div className="flex flex-col gap-1.5">
-                {data.categories.map((entry) => (
-                  <div key={entry.category} className="flex items-center gap-2 text-xs">
-                    <span className="w-40 shrink-0 truncate">{entry.label || '—'}</span>
-                    <div className="h-2 min-w-0 flex-1 rounded-full bg-muted/60">
-                      <div
-                        className="h-2 rounded-full bg-callout-note/70"
-                        style={{ width: `${(entry.count / categoryMax) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-8 text-right tabular-nums">{entry.count}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
           </div>
           <GroupTable
             title={translate('codezera.pms.dashboard.byEmployee', 'Employee')}
+            kind="user"
             rows={data.byUser}
             onPick={onPickUser}
+            onDrill={setDrill}
           />
           <GroupTable
             title={translate('codezera.pms.dashboard.byProject', 'Project')}
+            kind="project"
             rows={data.byProject.map((row) => ({ ...row, label: pmsProjectLabel(row.key) }))}
             onPick={onPickProject}
+            onDrill={setDrill}
           />
         </div>
       ) : null}
+      <Dialog open={drill !== null} onOpenChange={(open) => !open && setDrill(null)}>
+        <DialogContent className="flex h-[calc(100vh-6rem)] flex-col gap-0 p-0 sm:max-w-5xl">
+          <DialogHeader className="border-b border-border/50 px-4 py-3">
+            <DialogTitle className="text-sm">{drill?.title}</DialogTitle>
+          </DialogHeader>
+          {drill ? (
+            <PmsQueueView
+              filters={filters}
+              onScope={onScope}
+              onOpen={(item) => {
+                setDrill(null)
+                onOpen(item)
+              }}
+              reloadKey={reloadKey}
+              drill={drill.drill}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

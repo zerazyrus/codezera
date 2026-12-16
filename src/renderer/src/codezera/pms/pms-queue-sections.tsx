@@ -20,14 +20,15 @@ import {
   toItem,
   DueText,
   IdleText,
+  SlaTag,
   ImportanceChip,
   OpenInPms,
   RowHeading
 } from './pms-queue-row-parts'
 
-// Desktop columns: ticket, status, priority, next step, due, idle, actions.
+// Desktop columns: ticket, status, priority, next step, due + SLA, idle, actions.
 export const LIST_COLUMNS =
-  '@4xl:grid-cols-[minmax(0,1fr)_8.5rem_13rem_minmax(0,12rem)_7rem_5rem_2rem] @4xl:gap-4'
+  '@4xl:grid-cols-[minmax(0,1fr)_8.5rem_13rem_minmax(0,12rem)_8.5rem_5rem_2rem] @4xl:gap-4'
 
 /** A dashboard row: full columns on wide panes, a stacked summary when the detail pane is open. */
 export function ListRow({
@@ -65,6 +66,7 @@ export function ListRow({
             {priorityLabel(row.priority)}
           </span>
           <DueText row={row} />
+          <SlaTag row={row} />
           {action ? <span className="truncate text-muted-foreground">→ {action}</span> : null}
         </div>
       </div>
@@ -83,7 +85,10 @@ export function ListRow({
         <ImportanceChip row={row} />
       </div>
       <span className="min-w-0 text-xs text-foreground @max-4xl:!hidden">{action ?? '—'}</span>
-      <DueText row={row} className="text-xs @max-4xl:!hidden" />
+      <div className="flex min-w-0 flex-col gap-0.5 text-xs @max-4xl:!hidden">
+        <DueText row={row} />
+        <SlaTag row={row} className="text-2xs" />
+      </div>
       <IdleText row={row} className="text-right text-xs @max-4xl:!hidden" />
       <div className="flex justify-end">
         <OpenInPms row={row} baseUrl={baseUrl} />
@@ -146,6 +151,7 @@ export function QuadrantRow({
       <div className="flex shrink-0 flex-col items-end gap-1 text-2xs">
         <PmsStatusBadge status={row.status} options={options} className="text-2xs" />
         <DueText row={row} />
+        <SlaTag row={row} />
         <OpenInPms row={row} baseUrl={baseUrl} />
       </div>
     </div>

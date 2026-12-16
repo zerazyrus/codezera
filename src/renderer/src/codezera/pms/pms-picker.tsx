@@ -34,7 +34,7 @@ export function pmsStatusPicks(
 }
 
 /** "Đang kiểm thử" and "dang kiem thu" match: people type PMS values without accents. */
-function fold(text: string): string {
+export function foldPmsText(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -67,8 +67,8 @@ export function PmsPicker({
   const [query, setQuery] = useState('')
   const selected = options.find((option) => option.value === value)
   const shown = useMemo(() => {
-    const needle = fold(query.trim())
-    return needle ? options.filter((option) => fold(option.label).includes(needle)) : options
+    const needle = foldPmsText(query.trim())
+    return needle ? options.filter((option) => foldPmsText(option.label).includes(needle)) : options
   }, [options, query])
 
   return (
