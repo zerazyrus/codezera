@@ -244,7 +244,9 @@ export function runMainCompileCacheGenerationPreflight(
     // Headless or non-macOS environments have no dock.
   }
   const exit = options.exit ?? ((code: number) => app.exit(code))
-  const timeoutMs = options.timeoutMs ?? MAIN_COMPILE_CACHE_GENERATE_TIMEOUT_MS
+  const timeoutMs =
+    options.timeoutMs ??
+    (Number(env.CODEZERA_COMPILE_CACHE_TIMEOUT_MS) || MAIN_COMPILE_CACHE_GENERATE_TIMEOUT_MS)
   let settled = false
   const finish = (code: number): void => {
     if (settled) {

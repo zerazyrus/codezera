@@ -395,7 +395,8 @@ async function generateNodeCompileCache({
   arch,
   productFilename,
   executableName,
-  timeoutMs = GENERATION_TIMEOUT_MS,
+  // Codezera: GitHub's 3-core arm64 macOS runners run x64 under Rosetta, where 120s is borderline.
+  timeoutMs = Number(process.env.CODEZERA_COMPILE_CACHE_TIMEOUT_MS) || GENERATION_TIMEOUT_MS,
   killEscalationMs = KILL_ESCALATION_MS
 }) {
   const cacheDir = join(resourcesDir, COMPILE_CACHE_DIRNAME)
