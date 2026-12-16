@@ -102,6 +102,11 @@ module.exports = {
     ...base.mac,
     // Applies to the zip; dmg keeps its own artifactName below.
     artifactName: `${artifactBase}-macos-\${arch}.\${ext}`,
+    // Hubzera finds installed apps by this manifest, so workzera lists Codezera before it runs.
+    extraResources: [
+      ...base.mac.extraResources,
+      { from: 'resources/codezera/hubzera.json', to: 'hubzera.json' }
+    ],
     target: [
       { target: 'dmg', arch: macArchs },
       { target: 'zip', arch: macArchs }

@@ -6,6 +6,7 @@ import { registerCodezeraCkitHandlers } from './ckit/ckit-handlers'
 import { registerCodezeraSnippetsHandlers } from './snippets/snippets-handlers'
 import { registerCodezeraSftpHandlers } from './sftp/sftp-handlers'
 import { registerCodezeraPmsHandlers } from './pms/pms-handlers'
+import { startCodezeraHubzera } from './hubzera/codezera-hubzera'
 
 let registered = false
 
@@ -28,4 +29,5 @@ export function registerCodezeraHandlers(
   registerCodezeraSnippetsHandlers()
   registerCodezeraSftpHandlers(store)
   registerCodezeraPmsHandlers(store, agentEnv)
+  startCodezeraHubzera()
 }

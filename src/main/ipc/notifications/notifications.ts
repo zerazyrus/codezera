@@ -27,6 +27,10 @@ import {
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
+import {
+  clearHubzeraNotification,
+  postToHubzeraWhenDelivered
+} from '../../codezera/hubzera/codezera-hubzera'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:openSystemSettings',
@@ -92,6 +96,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     }
     for (const [paneKey, entries] of byPane) {
       removeReadMacosNotifications(paneKey, entries, !announced.hasUnpositionedSubject(paneKey))
+      clearHubzeraNotification(paneKey)
     }
     return dismissed
   }
@@ -217,7 +222,12 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
             readAuthorizationStatus: readNotificationAuthorizationStatus,
             recordDeliveryOutcome: recordNotificationDeliveryOutcome,
             deliverNative: (args, notificationOptions, settings) =>
-              deliverNativeNotification(args, notificationOptions, settings, runtime),
+              postToHubzeraWhenDelivered(
+                args,
+                notificationOptions,
+                deliverNativeNotification(args, notificationOptions, settings, runtime),
+                runtime
+              ),
             platform: process.platform,
             now: () => Date.now(),
             wasRead: announced.wasRead,
