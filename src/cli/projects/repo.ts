@@ -16,6 +16,8 @@ import { resolveRepoPathArgument } from './repo-path-arguments'
 import { RuntimeClientError } from '../runtime/connection/types'
 import { attachCliErrorData } from '../workspaces/worktree-setup-decision-recovery'
 import { resolveHostFlagTarget } from '../hosts/execution-host-flag'
+import { normalizeRepoBadgeColor } from '../../shared/repository/appearance/repo-badge-color'
+import { parseRepoIconFlag } from './repo-icon-flag'
 
 /** `inherit` clears the pick; anything else must name a profile on the repo's Orca host. */
 async function resolveBrowserProfileFlag(
@@ -84,16 +86,37 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
     })
     printResult(result, json, formatRepoShow)
   },
-  'repo set': async ({ flags, client, json }) => {
+  'repo set': async ({ flags, client, cwd, json }) => {
     const repo = getRequiredStringFlag(flags, 'repo')
     const visibility = getOptionalStringFlag(flags, 'external-worktree-visibility')
     const browserProfile = getOptionalStringFlag(flags, 'browser-profile')
-    if (visibility === undefined && browserProfile === undefined) {
+    const displayName = getOptionalStringFlag(flags, 'display-name')?.trim()
+    const badgeColorFlag = getOptionalStringFlag(flags, 'badge-color')
+    const iconFlag = getOptionalStringFlag(flags, 'icon')
+    if (
+      visibility === undefined &&
+      browserProfile === undefined &&
+      displayName === undefined &&
+      badgeColorFlag === undefined &&
+      iconFlag === undefined
+    ) {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Pass --external-worktree-visibility or --browser-profile.'
+        'Pass --display-name, --icon, --badge-color, --external-worktree-visibility or --browser-profile.'
       )
     }
+    if (displayName === '') {
+      throw new RuntimeClientError('invalid_argument', '--display-name cannot be empty.')
+    }
+    const badgeColor =
+      badgeColorFlag === undefined ? undefined : normalizeRepoBadgeColor(badgeColorFlag)
+    if (badgeColor === null) {
+      throw new RuntimeClientError(
+        'invalid_argument',
+        '--badge-color must be a hex color like #14b8a6.'
+      )
+    }
+    const repoIcon = iconFlag === undefined ? undefined : parseRepoIconFlag(iconFlag, cwd)
     if (
       visibility !== undefined &&
       visibility !== 'show' &&
@@ -115,7 +138,10 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
         ...(visibility === undefined
           ? {}
           : { externalWorktreeVisibility: visibility === 'inherit' ? null : visibility }),
-        ...(browserProfileId === undefined ? {} : { browserProfileId })
+        ...(browserProfileId === undefined ? {} : { browserProfileId }),
+        ...(displayName === undefined ? {} : { displayName }),
+        ...(badgeColor === undefined ? {} : { badgeColor }),
+        ...(repoIcon === undefined ? {} : { repoIcon })
       }
     })
     // A host from before per-repo browser profiles drops the field and still answers with its row.

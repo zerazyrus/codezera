@@ -27,18 +27,30 @@ export const REPO_COMMAND_SPECS: CommandSpec[] = [
   },
   {
     path: ['repo', 'set'],
-    summary: "Set a repo's non-Orca worktree visibility or browser profile",
+    summary: "Set a repo's name, icon, color, non-Orca worktree visibility or browser profile",
     usage:
-      'orca repo set --repo <selector> [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'repo', 'external-worktree-visibility', 'browser-profile'],
+      'orca repo set --repo <selector> [--display-name <name>] [--icon <spec>|none] [--badge-color <#hex>] [--external-worktree-visibility show|hide|inherit] [--browser-profile <id>|inherit] [--json]',
+    allowedFlags: [
+      ...GLOBAL_FLAGS,
+      'repo',
+      'display-name',
+      'icon',
+      'badge-color',
+      'external-worktree-visibility',
+      'browser-profile'
+    ],
     notes: [
+      '--display-name and --icon set the name and mark the sidebar shows for the project.',
+      '--icon takes letters:<1-2 chars>, emoji:<emoji>, lucide:<IconName>, favicon:<website> (the site favicon), file:<png|webp path> (embedded, at most ~300 KB), or none to fall back to the letters.',
       'show and hide override the global non-Orca worktree visibility default for this repo; inherit clears the override.',
       'Per-worktree visibility rules still apply.',
       "--browser-profile picks the profile new browser tabs in this repo use, overriding the Browser setting's profile for new tabs; inherit clears it. Ids come from `orca tab profile list`; `default` is the Default profile."
     ],
     examples: [
       'orca repo set --repo path:/path/to/repo --external-worktree-visibility show --json',
-      'orca repo set --repo name:acme-web --browser-profile <profileId> --json'
+      'orca repo set --repo name:acme-web --browser-profile <profileId> --json',
+      'orca repo set --repo path:/path/to/repo --display-name "Acme Web" --icon favicon:acme.com --json',
+      'orca repo set --repo name:acme-web --icon file:./logo.png --json'
     ]
   },
   {
