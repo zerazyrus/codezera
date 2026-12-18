@@ -210,4 +210,9 @@ jobs:
           for required in latest-mac.yml latest.yml codezera-macos-arm64.dmg codezera-macos-x64.dmg codezera-macos-arm64.zip codezera-windows-setup.exe; do
             grep -qx "$required" <<<"$assets" || { echo "::error::Missing $required"; exit 1; }
           done
+          # Windows builds read stable.yml (src/shared/updater/release-channel.ts); electron-builder
+          # only emits latest.yml, so publish a byte-identical copy or Windows reports "No update yet".
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern latest.yml --dir "$RUNNER_TEMP"
+          cp "$RUNNER_TEMP/latest.yml" "$RUNNER_TEMP/stable.yml"
+          gh release upload "$TAG" "$RUNNER_TEMP/stable.yml" --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
