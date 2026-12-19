@@ -1,5 +1,5 @@
 import type React from 'react'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { codezeraHostFeaturesAvailable } from './codezera-host'
 import { CkitAccountsSection, CKIT_SEARCH_KEYWORDS } from './ckit/CkitAccountsSection'
 
 /**
@@ -7,7 +7,7 @@ import { CkitAccountsSection, CKIT_SEARCH_KEYWORDS } from './ckit/CkitAccountsSe
  * They read this computer's files (omp config), so paired web clients get none.
  */
 export function codezeraAccountsSections(searchQuery: string): (React.JSX.Element | null)[] {
-  if (isWebClientLocation()) {
+  if (!codezeraHostFeaturesAvailable()) {
     return []
   }
   const query = searchQuery.trim().toLowerCase()

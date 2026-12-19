@@ -4,8 +4,7 @@ import { useAppStore } from '@/store'
 import type { AppState } from '@/store/types'
 import { getConnectionIdFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
 import { runtimeTargetForWorkspaceOwner } from '@/lib/workspace/ownership/resolve-owner'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { codezeraHostFeaturesAvailable } from '../codezera-host'
 import type { SftpConfigState } from '../../../../shared/codezera/sftp-types'
 
 export type SftpWorkspace = { worktreeId: string; workspacePath: string }
@@ -21,7 +20,7 @@ type SftpStore = {
 }
 
 // The SFTP config and the SSH keys live on this computer; paired web clients cannot reach them.
-export const sftpAvailable = (): boolean => !isPairedWebClientWindow() && !isWebClientLocation()
+export const sftpAvailable = (): boolean => codezeraHostFeaturesAvailable()
 
 let configWatchInstalled = false
 

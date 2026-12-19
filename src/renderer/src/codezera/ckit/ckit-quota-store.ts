@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { create } from 'zustand'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { codezeraHostFeaturesAvailable } from '../codezera-host'
 import type { CkitQuotaStatus } from '../../../../shared/codezera/ckit-types'
 
 // Matches omp's gw-quota extension cadence.
@@ -20,7 +19,7 @@ export const useCkitQuotaStore = create<CkitQuotaStore>()((set, get) => ({
   refreshing: false,
   refresh: async () => {
     // The quota key lives in this computer's omp config; paired web clients have no access to it.
-    if (get().refreshing || isPairedWebClientWindow() || isWebClientLocation()) {
+    if (get().refreshing || !codezeraHostFeaturesAvailable()) {
       return
     }
     set({ refreshing: true })

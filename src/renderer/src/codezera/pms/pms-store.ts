@@ -1,6 +1,5 @@
 import { create } from 'zustand'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { codezeraHostFeaturesAvailable } from '../codezera-host'
 import type {
   PmsAccountInput,
   PmsItem,
@@ -11,7 +10,7 @@ import type {
 } from '../../../../shared/codezera/pms-types'
 
 // Credentials live in this computer's keychain; paired web clients cannot reach them.
-export const pmsAvailable = (): boolean => !isPairedWebClientWindow() && !isWebClientLocation()
+export const pmsAvailable = (): boolean => codezeraHostFeaturesAvailable()
 
 /** IPC prefixes main-process errors; keep only the reason. */
 export function pmsErrorText(error: unknown): string {

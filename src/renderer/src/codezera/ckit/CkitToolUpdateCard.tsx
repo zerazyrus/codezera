@@ -3,8 +3,7 @@ import { CheckCircle2, Download, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { translate } from '@/i18n/i18n'
-import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
-import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { codezeraHostFeaturesAvailable } from '../codezera-host'
 import type { CkitToolUpdate } from '../../../../shared/codezera/ckit-types'
 import { CloudgoLogo } from './ckit-quota-presentation'
 
@@ -37,7 +36,7 @@ export function CkitToolUpdateCard(): React.JSX.Element | null {
   useEffect(() => {
     // ckit and omp live on this computer; paired web clients cannot run them.
     const ckit = window.api?.codezera?.ckit
-    if (isPairedWebClientWindow() || isWebClientLocation() || !ckit) {
+    if (!codezeraHostFeaturesAvailable() || !ckit) {
       return
     }
     const check = (): void => {

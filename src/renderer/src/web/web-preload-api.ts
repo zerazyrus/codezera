@@ -64,7 +64,7 @@ import { createWebWorkspaceSpaceApi } from './preload-api/workspaces/web-workspa
 import { createWebWorkspaceSessionApi } from './preload-api/workspaces/web-workspace-session-api'
 import { createWorktreesApi } from './preload-api/workspaces/web-worktrees-api'
 import { readStoredWebRuntimeEnvironment } from './pairing/web-runtime-environment'
-import { createWebOrcaImportApi } from '../codezera/orca-import/web-orca-import-api'
+import { createWebCodezeraApi } from '../codezera/web-codezera-api'
 
 export function installWebPreloadApi(): void {
   webRuntimeState.activeEnvironment = readStoredWebRuntimeEnvironment()
@@ -89,7 +89,7 @@ function createWebPreloadApi(): Omit<
     ...createWebWorkspacePortsApi(),
     linkPreview: createWebLinkPreviewApi(),
     ...createWebOrcaProfilesApi(),
-    codezera: { orcaImport: createWebOrcaImportApi() },
+    codezera: createWebCodezeraApi(),
     ...createWebE2EApi(),
     ...createWebSettingsApi(),
     keybindings: createWebKeybindingsApi(),
