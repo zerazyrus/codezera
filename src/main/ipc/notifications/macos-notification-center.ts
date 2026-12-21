@@ -1,6 +1,7 @@
 import { Notification, type NotificationConstructorOptions } from 'electron'
 import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
 import type { AnnouncedNotification } from '../../notifications/announced-notification-registry'
+import { clearHubzeraNotification } from '../../codezera/hubzera/codezera-hubzera'
 
 function paneGroupId(paneKey: string): string {
   return `pane:${paneKey}`
@@ -25,8 +26,12 @@ export function macosNotificationIdentity(
 export function removeReadMacosNotifications(
   paneKey: string,
   retired: readonly AnnouncedNotification[],
-  removeGroup = true
+  removeGroup = true,
+  clearHubzera = true
 ): void {
+  if (clearHubzera) {
+    clearHubzeraNotification(paneKey)
+  }
   if (process.platform !== 'darwin') {
     return
   }

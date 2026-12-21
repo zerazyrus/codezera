@@ -31,6 +31,7 @@ import {
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+import { postToHubzeraWhenDelivered } from '../../codezera/hubzera/codezera-hubzera'
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
@@ -115,23 +116,21 @@ export function deliverNativeNotification(
   }
 
   const submitted = showDesktopNotification(notification, displayConfirmation?.start)
-
-  if (displayConfirmation) {
-    return displayConfirmation.result.then((displayed) => {
-      if (!displayed) {
-        release()
-        return { delivered: false, reason: 'not-displayed' }
-      }
-      recordNotificationDeliveryOutcome('delivered')
-      return { delivered: true }
-    })
-  }
-
-  if (submitted instanceof Promise) {
-    // Why: a stalled Linux service never receives the banner, so it is not announced.
-    return submitted.then((shown) =>
-      shown ? { delivered: true } : { delivered: false, reason: 'not-displayed' }
-    )
-  }
-  return { delivered: true }
+  const result: NotificationDispatchResult | Promise<NotificationDispatchResult> =
+    displayConfirmation
+      ? displayConfirmation.result.then((displayed) => {
+          if (!displayed) {
+            release()
+            return { delivered: false, reason: 'not-displayed' }
+          }
+          recordNotificationDeliveryOutcome('delivered')
+          return { delivered: true }
+        })
+      : submitted instanceof Promise
+        ? // Why: a stalled Linux service never receives the banner, so it is not announced.
+          submitted.then((shown) =>
+            shown ? { delivered: true } : { delivered: false, reason: 'not-displayed' }
+          )
+        : { delivered: true }
+  return postToHubzeraWhenDelivered(args, notificationOptions, result, runtime)
 }

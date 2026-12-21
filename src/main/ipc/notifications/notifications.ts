@@ -27,10 +27,7 @@ import {
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
 import { isStructuredAttentionRead } from '../../../shared/agent-session/view/agent-session-attention'
 import { registerStructuredPromptSettleHandlers } from './structured-prompt-settle-ipc'
-import {
-  clearHubzeraNotification,
-  postToHubzeraWhenDelivered
-} from '../../codezera/hubzera/codezera-hubzera'
+import { isOwnerWorkPane } from '../../bots/team-share/work-person'
 
 const NOTIFICATION_PERMISSION_IPC_CHANNELS = [
   'notifications:openSystemSettings',
@@ -71,7 +68,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     closeNativeAnnouncements(entries)
     for (const entry of entries) {
       if (entry.paneKey && !entry.pendingOnly) {
-        removeReadMacosNotifications(entry.paneKey, [entry], false)
+        removeReadMacosNotifications(entry.paneKey, [entry], false, false)
       }
     }
   }
@@ -96,7 +93,6 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
     }
     for (const [paneKey, entries] of byPane) {
       removeReadMacosNotifications(paneKey, entries, !announced.hasUnpositionedSubject(paneKey))
-      clearHubzeraNotification(paneKey)
     }
     return dismissed
   }
@@ -222,12 +218,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
             readAuthorizationStatus: readNotificationAuthorizationStatus,
             recordDeliveryOutcome: recordNotificationDeliveryOutcome,
             deliverNative: (args, notificationOptions, settings) =>
-              postToHubzeraWhenDelivered(
-                args,
-                notificationOptions,
-                deliverNativeNotification(args, notificationOptions, settings, runtime),
-                runtime
-              ),
+              deliverNativeNotification(args, notificationOptions, settings, runtime),
             platform: process.platform,
             now: () => Date.now(),
             wasRead: announced.wasRead,
@@ -298,6 +289,14 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   ipcMain.handle(
     'notifications:dispatch',
     async (event, args: NotificationDispatchRequest): Promise<NotificationDispatchResult> => {
+      if (
+        runtime &&
+        !args.executionHost &&
+        args.paneKey &&
+        !isOwnerWorkPane(runtime, args.paneKey, args.worktreeId)
+      ) {
+        return { delivered: false, reason: 'host-muted' }
+      }
       const deliveryService = await getDeliveryService()
       return deliveryService.dispatch(scopeNotificationRequestToOwner(event.sender, args, runtime))
     }

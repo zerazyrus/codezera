@@ -92,8 +92,10 @@ export function mergeWebUIState(
 
 export function mergeHostWebUIState(
   local: PersistedUIState,
-  incoming: PairedUiState
+  incoming: PairedUiState,
+  environmentId?: string
 ): PersistedUIState {
+  const rehosted = rehostUiState(incoming, environmentId, 'fromHost')
   // All PersistedUIState members are optional; satisfies Record catches newly omitted keys that Pick would accept.
   const pinned = {
     automationHostFilter: local.automationHostFilter,
@@ -129,12 +131,12 @@ export function mergeHostWebUIState(
     usageMachine: local.usageMachine
   } satisfies Record<PairingLocalUiField, unknown> & Partial<PersistedUIState>
   return {
-    ...mergeWebUIState(local, incoming),
+    ...mergeWebUIState(local, rehosted),
     ...pinned,
     // Old hosts omit these fields; cached false values must not misclassify them or make strict ui.set reject writes.
-    statusBarCompactChangeNoticeDismissed: incoming.statusBarCompactChangeNoticeDismissed !== false,
-    onboardingSettled: incoming.onboardingSettled !== false,
-    localBaseRefSuggestionFirstSkipped: incoming.localBaseRefSuggestionFirstSkipped !== false
+    statusBarCompactChangeNoticeDismissed: rehosted.statusBarCompactChangeNoticeDismissed !== false,
+    onboardingSettled: rehosted.onboardingSettled !== false,
+    localBaseRefSuggestionFirstSkipped: rehosted.localBaseRefSuggestionFirstSkipped !== false
   }
 }
 
