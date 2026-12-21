@@ -1,13 +1,10 @@
 // @vitest-environment happy-dom
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api.js'
 // Side-effect import registers the snippet engine; its typings vary across Monaco releases.
 import 'monaco-editor/esm/vs/editor/contrib/snippet/browser/snippetController2.js'
 import type * as MonacoApi from 'monaco-editor'
-import { CodezeraSnippetStore } from '../../../../main/codezera/snippets/snippet-store'
+import type { CodezeraSnippet } from '../../../../shared/codezera/snippets-types'
 import {
   registerCodezeraSnippetCompletions,
   setCodezeraSnippetEditorPath
@@ -19,32 +16,36 @@ const HEADER_LINES = [
   ' * @purpose ${1:comment purpose here ...}'
 ]
 
-// The user's Snippet.code-snippets, as imported into the Codezera snippets folder.
-const SNIPPET_FILE = JSON.stringify({
-  'Start Header Comment (PHP)': {
-    scope: 'php,javascript,typescript,css,scss,less',
-    prefix: 'headerstart',
-    body: ['/**', ...HEADER_LINES, ' */'],
-    description: 'PHP docblock with author / auto date / purpose'
+// Mirrors the user's Snippet.code-snippets once normalized by CodezeraSnippetStore.
+const INITIAL_SNIPPETS: CodezeraSnippet[] = [
+  {
+    name: 'Start Header Comment (PHP)',
+    scopes: ['php', 'javascript', 'typescript', 'css', 'scss', 'less'],
+    prefixes: ['headerstart'],
+    body: ['/**', ...HEADER_LINES, ' */'].join('\n'),
+    include: [],
+    exclude: [],
+    description: 'PHP docblock with author / auto date / purpose',
+    source: 'Snippet.code-snippets'
   },
-  'Start Header Comment (TPL)': {
-    scope: 'smarty,tpl,html',
-    prefix: 'headerstart',
-    body: ['{**', ...HEADER_LINES, ' *}'],
+  {
+    name: 'Start Header Comment (TPL)',
+    scopes: ['smarty', 'tpl', 'html'],
+    prefixes: ['headerstart'],
+    body: ['{**', ...HEADER_LINES, ' *}'].join('\n'),
     include: ['**/*.tpl'],
-    description: 'PHP docblock with author / auto date / purpose'
+    exclude: [],
+    description: 'PHP docblock with author / auto date / purpose',
+    source: 'Snippet.code-snippets'
   }
-})
+]
 
 let provider: MonacoApi.languages.CompletionItemProvider
-let snippetDir: string
-let store: CodezeraSnippetStore
+let snippets: CodezeraSnippet[]
 let notifyChanged: () => void = () => {}
 
 beforeAll(() => {
-  snippetDir = mkdtempSync(join(tmpdir(), 'codezera-snippets-'))
-  writeFileSync(join(snippetDir, 'Snippet.code-snippets'), SNIPPET_FILE)
-  store = new CodezeraSnippetStore(snippetDir)
+  snippets = [...INITIAL_SNIPPETS]
   // happy-dom has no 2D canvas; the editor only probes it for pixel ratio and glyph widths.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
     measureText: () => ({ width: 7 })
@@ -55,7 +56,7 @@ beforeAll(() => {
   monaco.languages.register({ id: 'php' })
   const register = vi.spyOn(monaco.languages, 'registerCompletionItemProvider')
   registerCodezeraSnippetCompletions(monaco as unknown as typeof MonacoApi, {
-    list: () => store.listSnippets(),
+    list: async () => [...snippets],
     onChanged: (callback) => {
       notifyChanged = callback
       return () => {}
@@ -67,7 +68,6 @@ beforeAll(() => {
 
 afterAll(() => {
   vi.useRealTimers()
-  rmSync(snippetDir, { recursive: true, force: true })
 })
 
 async function expandHeaderStart(
@@ -190,18 +190,15 @@ describe('registerCodezeraSnippetCompletions', () => {
   })
 
   it('refetches as soon as the store reports a change', async () => {
-    await store.save({
-      file: null,
-      originalName: null,
-      snippet: {
-        name: 'Team Header',
-        prefixes: ['headerstart'],
-        languages: ['php'],
-        include: [],
-        exclude: [],
-        description: '',
-        body: ['// team']
-      }
+    snippets.push({
+      name: 'Team Header',
+      prefixes: ['headerstart'],
+      scopes: ['php'],
+      include: [],
+      exclude: [],
+      description: '',
+      body: '// team',
+      source: 'codezera.code-snippets'
     })
     expect((await expandHeaderStart('/repo/a.php', 'php')).labels).toHaveLength(1)
     notifyChanged()
