@@ -12,7 +12,6 @@ import {
 } from '../clipboard/web-clipboard-paste-content'
 import { normalizeFeatureInteractions } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
-import { omitPairingLocalUiFields } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PairedUiState } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import {
   clipboardHasImage,
@@ -28,8 +27,8 @@ import {
   mergeHostWebUIState,
   mergeOsc52ClipboardNoticePending,
   mergeWebUIState,
-  readLocalWebUIState,
-  rehostUiState
+  prepareHostUiUpdates,
+  readLocalWebUIState
 } from './web-ui-state'
 import { callRuntimeResult } from '../../runtime/client/web-runtime-calls'
 import { requireActiveEnvironmentOrNull } from '../../runtime/client/web-runtime-session'
@@ -53,7 +52,7 @@ export function createWebUiApi(): WebUiApi {
   const activeHostKey = () => webStatusBarHostKey(requireActiveEnvironmentOrNull())
   const prepareHostUpdates = (updates: UIUpdates) => {
     const environmentId = requireActiveEnvironmentOrNull()?.id
-    const hostUpdates = rehostUiState(omitPairingLocalUiFields(updates), environmentId, 'toHost')
+    const hostUpdates = prepareHostUiUpdates(updates, environmentId)
     explorerRoots.prepare(environmentId, hostUpdates)
     return { environmentId, hostKey: activeHostKey(), hostUpdates }
   }

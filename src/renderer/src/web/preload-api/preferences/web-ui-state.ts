@@ -13,9 +13,10 @@ import {
   type FeatureInteractionState
 } from '../../../../../shared/feature-education/interactions/feature-interactions'
 import type { FeatureInteractionId } from '../../../../../shared/feature-education/interactions/feature-interaction-catalog'
-import type {
-  PairedUiState,
-  PairingLocalUiField
+import {
+  omitPairingLocalUiFields,
+  type PairedUiState,
+  type PairingLocalUiField
 } from '../../../../../shared/remote-runtime/pairing/pairing-local-ui-fields'
 import type { PersistedUIState } from '../../../../../shared/orca-profiles/persisted-ui-state-types'
 import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
@@ -52,6 +53,13 @@ export function rehostUiState<T extends { setupScriptPromptDismissedRepoIds?: st
     ...ui,
     setupScriptPromptDismissedRepoIds: rehostSetupScriptPromptDismissals(entries, from, to)
   }
+}
+
+export function prepareHostUiUpdates<T extends { setupScriptPromptDismissedRepoIds?: string[] }>(
+  updates: T,
+  environmentId: string | undefined
+): Omit<T, PairingLocalUiField> {
+  return rehostUiState(omitPairingLocalUiFields(updates), environmentId, 'toHost')
 }
 
 export function mergeWebUIState(
