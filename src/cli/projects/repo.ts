@@ -10,6 +10,7 @@ import {
   getOptionalPositiveIntegerFlag,
   getOptionalRepoKind,
   getOptionalStringFlag,
+  getOptionalStringFlagAllowingEmpty,
   getRequiredStringFlag
 } from '../arguments/flags'
 import { resolveRepoPathArgument } from './repo-path-arguments'
@@ -18,11 +19,13 @@ import { attachCliErrorData } from '../workspaces/worktree-setup-decision-recove
 import { resolveHostFlagTarget } from '../hosts/execution-host-flag'
 import { normalizeRepoBadgeColor } from '../../shared/repository/appearance/repo-badge-color'
 import { parseRepoIconFlag } from './repo-icon-flag'
+import { followUpServerFlag } from '../hosts/remote-server-selection'
 
 /** `inherit` clears the pick; anything else must name a profile on the repo's Orca host. */
 async function resolveBrowserProfileFlag(
   client: HandlerContext['client'],
-  value: string
+  value: string,
+  serverFlag?: string
 ): Promise<string | null> {
   if (value === 'inherit') {
     return null
@@ -31,7 +34,7 @@ async function resolveBrowserProfileFlag(
   if (!profiles.some((profile) => profile.id === value)) {
     throw new RuntimeClientError(
       'invalid_argument',
-      `Browser profile ${value} was not found. Run \`orca tab profile list\` to see profile ids.`
+      `Browser profile ${value} was not found. Run \`orca browser tab profile list${serverFlag ? ` ${serverFlag}` : ''}\` to see profile ids.`
     )
   }
   return value
@@ -93,16 +96,18 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
     const displayName = getOptionalStringFlag(flags, 'display-name')?.trim()
     const badgeColorFlag = getOptionalStringFlag(flags, 'badge-color')
     const iconFlag = getOptionalStringFlag(flags, 'icon')
+    const upstream = getOptionalStringFlagAllowingEmpty(flags, 'upstream')
     if (
       visibility === undefined &&
       browserProfile === undefined &&
       displayName === undefined &&
       badgeColorFlag === undefined &&
-      iconFlag === undefined
+      iconFlag === undefined &&
+      upstream === undefined
     ) {
       throw new RuntimeClientError(
         'invalid_argument',
-        'Pass --display-name, --icon, --badge-color, --external-worktree-visibility or --browser-profile.'
+        'Pass --display-name, --icon, --badge-color, --upstream, --external-worktree-visibility, or --browser-profile.'
       )
     }
     if (displayName === '') {
@@ -128,13 +133,17 @@ export const REPO_HANDLERS: Record<string, CommandHandler> = {
         '--external-worktree-visibility must be show, hide, or inherit.'
       )
     }
+    if (upstream !== undefined && upstream.trim() !== 'none') {
+      throw new RuntimeClientError('invalid_argument', '--upstream must be none.')
+    }
     const browserProfileId =
       browserProfile === undefined
         ? undefined
-        : await resolveBrowserProfileFlag(client, browserProfile)
+        : await resolveBrowserProfileFlag(client, browserProfile, followUpServerFlag(flags))
     const result = await client.call<{ repo: Record<string, unknown> }>('repo.update', {
       repo,
       updates: {
+        ...(upstream === undefined ? {} : { upstream: null }),
         ...(visibility === undefined
           ? {}
           : { externalWorktreeVisibility: visibility === 'inherit' ? null : visibility }),
