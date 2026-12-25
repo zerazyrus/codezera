@@ -3,6 +3,7 @@ import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { armUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
 import type { QuitAndInstallAdmission } from '../../../shared/updater/update-status-types'
 import { UpdaterDownloadInstall } from './updater-download-install'
+import { withInstallFailureCause } from './install-failure-message'
 import { releaseSessionsForInstaller } from './updater-installer-session-release'
 import type { UpdateInstallTrigger } from './updater-state'
 import {
@@ -99,7 +100,7 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
       })
       return
     }
-    this.finishActiveUpdateCheckAttempt()
+    this.checkAttempts.finish()
     this.clearBackgroundCheckLaunchPending()
     this.quitAndInstallInProgress = true
     // Blocks dock re-activation of the old bundle while the swap runs.
@@ -116,7 +117,7 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
       this.sendToMainWindow('updater:quitAndInstallAborted')
       this.sendInstallFailureStatus({
         state: 'error',
-        message: this.withInstallFailureCause('Could not start the update.', error),
+        message: withInstallFailureCause('Could not start the update.', error),
         version: staged.version
       })
       return
