@@ -38,6 +38,7 @@ import { onCodezeraFileSaved } from '@/codezera/sftp/sftp-actions'
 import {
   editorSavePrecondition,
   editorSaveGrant,
+  hasUnreadableText,
   writeEditorSave,
   type EditorSaveResult,
   type EditorSaveTrigger
@@ -123,7 +124,8 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     }
     // Earlier saves or reloads can leave a queued dirty request with nothing to write.
     const isDirty = store.getState().openFiles.find((file) => file.id === fileId)?.isDirty === true
-    if (!isDirty && request.requestedDirty && trigger !== 'overwrite') {
+    const overwrites = trigger === 'overwrite' || trigger === 'overwrite-convert'
+    if (!isDirty && request.requestedDirty && !overwrites) {
       return nothingToWrite
     }
     // Why: a frame view hands its edits over in the flush above; '' is the Save shortcut's stand-in for text it does not have, so without a hand-over there is nothing to write.
@@ -137,6 +139,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       return nothingToWrite
     }
     const buffered = store.getState().editorDrafts[fileId] ?? request.fallbackContent
+    // Asked before the save transforms, so Cancel leaves the draft as it was.
+    if (trigger === 'overwrite' && hasUnreadableText(buffered) && !hasEditorBytesDraft(fileId)) {
+      return 'not-utf8'
+    }
     const transformed = editorSaveTransform(store, liveFile, request, buffered)
     const transformedContent = transformed ? await transformed : buffered
     if (
@@ -225,7 +231,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     if (!writeResult.ok) {
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)
       // Explicit saves request conversion rather than suspending autosave.
-      if (writeResult.diskConflict === 'not-utf8' && (trigger === 'user' || trigger === 'stage')) {
+      if (
+        writeResult.diskConflict === 'not-utf8' &&
+        (trigger === 'user' || trigger === 'stage' || trigger === 'overwrite')
+      ) {
         return 'not-utf8'
       }
       const current = store.getState()
