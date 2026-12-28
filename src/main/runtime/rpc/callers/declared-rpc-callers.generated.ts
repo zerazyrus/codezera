@@ -1335,6 +1335,7 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'execution-host',
     teammate: { class: 'own', hostWindow: 'none' }
   },
+  'codezera.pms': { phone: 'refused', teammate: 'refused' },
   'computer.capabilities': { phone: 'refused', teammate: 'refused' },
   'computer.click': { phone: 'refused', teammate: 'refused' },
   'computer.drag': { phone: 'refused', teammate: 'refused' },

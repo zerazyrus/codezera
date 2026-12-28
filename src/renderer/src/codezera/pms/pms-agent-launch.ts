@@ -96,34 +96,15 @@ export async function startPmsWorktree(args: {
     return false
   }
   const store = useAppStore.getState()
-  const created = await store.createWorktree(
-    repo.id,
-    args.name,
-    undefined,
-    setup.setupDecision,
-    undefined,
-    'unknown',
-    args.displayName,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    args.branch,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    undefined,
-    { executionHostId: hostId, ...pickApprovedSetupHashes(setup) }
-  )
+  const created = await store.createWorktree({
+    repoId: repo.id,
+    name: args.name,
+    setupDecision: setup.setupDecision,
+    telemetrySource: 'unknown',
+    displayName: args.displayName,
+    branchNameOverride: args.branch,
+    options: { executionHostId: hostId, ...pickApprovedSetupHashes(setup) }
+  })
   await startAgent(created.worktree.id, args.prompt)
   return true
 }

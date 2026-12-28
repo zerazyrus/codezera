@@ -15,6 +15,7 @@ export const CODEZERA_PMS_METHODS = [
     name: 'codezera.pms',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: CodezeraPmsCall,
     handler: async (params) => {
       if (!dispatcher) {
