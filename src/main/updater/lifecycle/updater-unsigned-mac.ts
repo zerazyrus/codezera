@@ -1,8 +1,7 @@
 import { app } from 'electron'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
-import { armUpdateInstallExitWatchdog } from '../update-install-exit-watchdog'
 import type { QuitAndInstallAdmission } from '../../../shared/updater/update-status-types'
-import { UpdaterDownloadInstall } from './updater-download-install'
+import type { UpdaterCollaborators } from '../updater-collaborators'
 import { withInstallFailureCause } from './install-failure-message'
 import { releaseSessionsForInstaller } from './updater-installer-session-release'
 import type { UpdateInstallTrigger } from './updater-state'
@@ -15,42 +14,42 @@ import {
 } from '../codezera-unsigned-mac-update'
 
 /** Codezera: routes download/install through a self-managed bundle swap on unsigned macOS builds. */
-export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
+class UpdaterUnsignedMac {
   private unsignedMacDownload: Promise<void> | null = null
   private unsignedMacStaged: { version: string; appPath: string } | null = null
 
-  protected downloadUpdate(automatic = false): void {
-    if (!isUnsignedMacApp()) {
-      super.downloadUpdate(automatic)
+  constructor(private readonly updater: UpdaterCollaborators) {}
+
+  downloadUpdate(automatic = false): void {
+    if (this.unsignedMacDownload || this.updater.handoff.isInProgress) {
       return
     }
-    if (this.unsignedMacDownload || this.quitAndInstallInProgress) {
-      return
-    }
+    const { status, available } = this.updater
     const version =
-      this.currentStatus.state === 'available'
-        ? this.currentStatus.version
-        : this.currentStatus.state === 'error' && this.hasInstallableDownloadedVersion()
-          ? this.availableVersion
+      status.current.state === 'available'
+        ? status.current.version
+        : status.current.state === 'error' && available.isInstallable()
+          ? available.version
           : null
     if (!version) {
       return
     }
-    this.automaticDownloadVersion = automatic ? version : null
+    available.beginDownload(version, automatic)
     this.unsignedMacDownload = this.runUnsignedMacDownload(version).finally(() => {
       this.unsignedMacDownload = null
     })
   }
 
   private async runUnsignedMacDownload(version: string): Promise<void> {
+    const { status, downloads } = this.updater
     recordUpdaterLifecycle('codezera_unsigned_mac_download_started', { version })
-    this.sendStatus({ state: 'downloading', percent: 0, version })
+    status.send({ state: 'downloading', percent: 0, version })
     try {
       const appPath = await downloadUnsignedMacUpdate(version, (percent) =>
-        this.sendStatus({ state: 'downloading', percent, version })
+        status.send({ state: 'downloading', percent, version })
       )
       this.unsignedMacStaged = { version, appPath }
-      this.publishDownloadStatus({ state: 'downloaded', version })
+      downloads.publishProgress({ state: 'downloaded', version })
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
       recordUpdaterLifecycle(
@@ -58,31 +57,29 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
         { version },
         { level: 'warn', message }
       )
-      this.sendErrorStatus(`Could not download Codezera ${version}: ${message}`)
+      status.sendError(`Could not download Codezera ${version}: ${message}`)
     }
   }
 
-  protected override quitAndInstall(
+  quitAndInstall(
     trigger: UpdateInstallTrigger = 'manual',
     isCurrentTeamRestart?: () => boolean
   ): QuitAndInstallAdmission {
-    if (!isUnsignedMacApp()) {
-      return super.quitAndInstall(trigger, isCurrentTeamRestart)
-    }
-    if (this.quitAndInstallInProgress) {
+    const { status, handoff, preparation } = this.updater
+    if (handoff.isInProgress) {
       return { accepted: true, deferred: true }
     }
     const staged = this.unsignedMacStaged
     if (!staged) {
-      this.sendToMainWindow('updater:quitAndInstallAborted')
+      status.notifyWindow('updater:quitAndInstallAborted')
       return { accepted: false, reason: 'version-mismatch' }
     }
     if (isCurrentTeamRestart && !isCurrentTeamRestart()) {
-      this.cancelAutomaticInstall(staged.version)
-      this.sendToMainWindow('updater:quitAndInstallAborted')
+      preparation.cancelAutomaticInstall(staged.version)
+      status.notifyWindow('updater:quitAndInstallAborted')
       return { accepted: false, reason: 'team-policy' }
     }
-    if (!this.canProceedWithInstall(staged.version, trigger)) {
+    if (!preparation.canProceed(staged.version, trigger)) {
       return { accepted: false, reason: 'team-policy' }
     }
     void this.runUnsignedMacInstall(staged)
@@ -90,32 +87,28 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
   }
 
   private async runUnsignedMacInstall(staged: { version: string; appPath: string }): Promise<void> {
+    const { check, status, handoff, preparation, requiredRestart } = this.updater
     const target = getRunningAppBundlePath()
     if (!(await canReplaceBundle(target))) {
-      this.sendToMainWindow('updater:quitAndInstallAborted')
-      this.sendInstallFailureStatus({
+      status.notifyWindow('updater:quitAndInstallAborted')
+      requiredRestart.sendInstallFailure({
         state: 'error',
         message: `Codezera cannot replace itself in ${target}. Download ${staged.version} from thezera.net and install it manually.`,
         version: staged.version
       })
       return
     }
-    this.checkAttempts.finish()
-    this.clearBackgroundCheckLaunchPending()
-    this.quitAndInstallInProgress = true
+    check.stop()
     // Blocks dock re-activation of the old bundle while the swap runs.
-    this.quittingForUpdate = true
-    this.sendStatus(
-      { state: 'downloaded', version: staged.version, installing: true },
-      { force: true }
-    )
+    handoff.begin()
+    status.send({ state: 'downloaded', version: staged.version, installing: true }, { force: true })
     try {
-      await this.runBeforeUpdateQuitCleanup()
+      await preparation.runBeforeQuitCleanup()
       await launchUnsignedMacSwap(staged.appPath, target)
     } catch (error) {
-      this.resetQuitForUpdateState()
-      this.sendToMainWindow('updater:quitAndInstallAborted')
-      this.sendInstallFailureStatus({
+      handoff.reset()
+      status.notifyWindow('updater:quitAndInstallAborted')
+      requiredRestart.sendInstallFailure({
         state: 'error',
         message: withInstallFailureCause('Could not start the update.', error),
         version: staged.version
@@ -124,9 +117,29 @@ export abstract class UpdaterUnsignedMac extends UpdaterDownloadInstall {
     }
     recordUpdaterLifecycle('codezera_unsigned_mac_swap_launched', { version: staged.version })
     // The swap script now waits for this process; mirror the native path's commit + exit watchdog.
-    this.updateInstallCommitted = true
-    armUpdateInstallExitWatchdog()
+    handoff.commit()
     releaseSessionsForInstaller()
     app.quit()
   }
+}
+
+/** Hooks unsigned macOS bundle-swap download/install onto the updater collaborators. */
+export function installUnsignedMacHooks(updater: UpdaterCollaborators): UpdaterCollaborators {
+  const unsignedMac = new UpdaterUnsignedMac(updater)
+  const originalDownload = updater.downloads.download.bind(updater.downloads)
+  updater.downloads.download = (automatic = false) => {
+    if (isUnsignedMacApp()) {
+      unsignedMac.downloadUpdate(automatic)
+      return
+    }
+    originalDownload(automatic)
+  }
+  const originalRequest = updater.installs.request.bind(updater.installs)
+  updater.installs.request = (trigger, isCurrentTeamRestart) => {
+    if (isUnsignedMacApp()) {
+      return unsignedMac.quitAndInstall(trigger, isCurrentTeamRestart)
+    }
+    return originalRequest(trigger, isCurrentTeamRestart)
+  }
+  return updater
 }

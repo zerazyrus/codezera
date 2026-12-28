@@ -1,6 +1,6 @@
 import { APP_RELEASE_REPO, APP_RELEASE_REPO_PATTERN } from '../../../shared/codezera-identity'
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
-import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { normalizeTagToVersion } from '#shared/updater/release-channel'
 import { compareVersions, isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import {
   getPlatformManifestStatus,

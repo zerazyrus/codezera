@@ -6,8 +6,9 @@ import { translate, usePmsCatalog } from './pms-i18n'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { TaskPageSourceBar } from '@/components/task-page/SourceBar'
-import type { TaskPageComposerActionsModel } from '@/components/task-page/use-task-page-composer-actions'
+import { TaskPageListBands } from '@/components/task-page/ListBands'
+import type { TaskPageGroups } from '@/components/task-page/task-page-groups'
+import { RailPage, RailPageBody } from '@/components/rail-page/RailPage'
 import type { TaskProvider } from '../../../../shared/work-items/task-providers'
 import type { PmsItem } from '../../../../shared/codezera/pms-types'
 import { PmsItemDrawer } from './pms-item-drawer'
@@ -34,10 +35,10 @@ export function PmsTaskSourceButton(): React.JSX.Element | null {
           aria-label={label}
           aria-pressed={active}
           className={cn(
-            'group flex h-8 w-8 items-center justify-center rounded-md border transition',
+            'flex size-6 items-center justify-center rounded-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             active
-              ? 'border-foreground/40 bg-muted/70 text-foreground shadow-sm'
-              : 'border-border/40 bg-transparent text-muted-foreground hover:bg-muted/40 hover:text-foreground'
+              ? 'bg-muted text-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
           )}
         >
           <CloudGoIcon className="size-3.5" />
@@ -151,7 +152,7 @@ function PmsTaskContent(): React.JSX.Element {
  * Replaces the Tasks page body while PMS is the selected source. Orca's source bar is reused with a
  * taskSource no Orca chip matches, and picking an Orca chip hands the page back.
  */
-export function useCodezeraTaskPage(model: TaskPageComposerActionsModel): React.JSX.Element | null {
+export function useCodezeraTaskPage(groups: TaskPageGroups): React.JSX.Element | null {
   usePmsCatalog()
   const active = usePmsStore((s) => s.taskPageActive) && pmsAvailable()
   const setTaskPageActive = usePmsStore((s) => s.setTaskPageActive)
@@ -164,33 +165,46 @@ export function useCodezeraTaskPage(model: TaskPageComposerActionsModel): React.
     }
   }, [active, status, loadStatus])
 
-  const pmsModel = useMemo<TaskPageComposerActionsModel>(
+  const pmsGroups = useMemo<TaskPageGroups>(
     () => ({
-      ...model,
+      ...groups,
       // Not an Orca provider: keeps every Orca chip and provider control inactive.
-      taskSource: 'pms' as TaskProvider,
-      taskSourceContextSummary:
-        status?.state === 'connected'
-          ? {
-              label: `${status.userName} · ${status.baseUrl.replace(/^https?:\/\//, '')}`,
-              title: status.baseUrl
-            }
-          : { label: translate('codezera.pms.title', 'CloudGO PMS'), title: '' },
-      openTaskPage: (data, options) => {
-        setTaskPageActive(false)
-        model.openTaskPage(data, options)
+      sourceState: {
+        ...groups.sourceState,
+        taskSource: 'pms' as TaskProvider
+      },
+      sourceDisplay: {
+        ...groups.sourceDisplay,
+        taskSourceContextSummary:
+          status?.state === 'connected'
+            ? {
+                label: `${status.userName} · ${status.baseUrl.replace(/^https?:\/\//, '')}`,
+                title: status.baseUrl
+              }
+            : { label: translate('codezera.pms.title', 'CloudGO PMS'), title: '' }
       }
     }),
-    [model, status, setTaskPageActive]
+    [groups, status]
   )
 
   if (!active) {
     return null
   }
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="mx-auto flex min-h-0 min-w-0 w-full flex-1 flex-col px-5 pt-1.5 pb-4 md:px-8 md:pt-1.5 md:pb-5">
-        <TaskPageSourceBar model={pmsModel} />
+    <RailPage>
+      <div
+        onClick={(event) => {
+          const btn = (event.target as HTMLElement).closest<HTMLButtonElement>(
+            'button[data-task-source]'
+          )
+          if (btn && btn.dataset.taskSource !== 'pms' && !btn.disabled) {
+            setTaskPageActive(false)
+          }
+        }}
+      >
+        <TaskPageListBands groups={pmsGroups} />
+      </div>
+      <RailPageBody className="px-(--rail-page-gutter) pb-4">
         {!status ? (
           <div className="flex flex-1 items-center justify-center">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
@@ -200,7 +214,7 @@ export function useCodezeraTaskPage(model: TaskPageComposerActionsModel): React.
         ) : (
           <NotConnected />
         )}
-      </div>
-    </div>
+      </RailPageBody>
+    </RailPage>
   )
 }
